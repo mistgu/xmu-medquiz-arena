@@ -1,0 +1,7938 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f6f3ef">
+<title>医学知识闯关 · 游戏化刷题</title>
+<style>
+  :root{
+    --mint:#7fa98a;        --mint-soft:#e3eee4;   --mint-deep:#5f8a6a;
+    --blue:#8aa6bd;        --blue-soft:#e4ecf3;   --blue-deep:#5f7f99;
+    --coral:#e8a48a;       --coral-soft:#f9e7df;  --coral-deep:#c97f63;
+    --bg:#f6f3ef;          --card:#ffffff;        --card-2:#fbf9f6;
+    --text:#3c3c3c;        --muted:#9a978f;       --line:#efe9e1;
+    --correct:#4fae72;     --correct-soft:#e3f4e9;
+    --wrong:#e06b6b;       --wrong-soft:#fbe6e6;
+    --gold:#e6b25a;        --shadow:0 4px 16px rgba(90,80,70,.08);
+    --shadow-lg:0 10px 30px rgba(90,80,70,.14);
+    --r:20px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",Roboto,sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.55;
+    -webkit-font-smoothing:antialiased; overscroll-behavior:none;
+  }
+  button{font-family:inherit; cursor:pointer; border:none; background:none; color:inherit;}
+  #app{max-width:560px; margin:0 auto; min-height:100%; position:relative; background:var(--bg);}
+  .screen{display:none; animation:slideIn .28s ease; padding-bottom:88px;}
+  .screen.active{display:block;}
+
+  /* ---------- shared ---------- */
+  .wrap{padding:18px 18px 24px;}
+  .h1{font-size:22px; font-weight:800; letter-spacing:.5px;}
+  .sub{color:var(--muted); font-size:13px; margin-top:2px;}
+  .card{background:var(--card); border-radius:var(--r); box-shadow:var(--shadow); padding:18px;}
+  .row{display:flex; align-items:center; gap:12px;}
+  .muted{color:var(--muted);}
+  .icon-big{font-size:34px;}
+  .pill{display:inline-block; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:700;}
+  .btn{
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    width:100%; padding:16px; border-radius:16px; font-size:16px; font-weight:800;
+    transition:transform .1s ease, opacity .2s ease, box-shadow .2s ease;
+  }
+  .btn:active{transform:scale(.96);}
+  .btn-primary{background:var(--mint); color:#fff; box-shadow:0 6px 0 var(--mint-deep);}
+  .btn-primary:active{box-shadow:0 2px 0 var(--mint-deep); transform:translateY(3px) scale(.98);}
+  .btn-primary[disabled]{background:#c9cdc4; box-shadow:0 6px 0 #b0b4ab; color:#f2f2f0;}
+  .btn-ghost{background:var(--card); color:var(--text); border:1.5px solid var(--line);}
+  .btn-coral{background:var(--coral); color:#fff; box-shadow:0 6px 0 var(--coral-deep);}
+
+  /* ---------- header / xp ---------- */
+  .topbar{display:flex; align-items:center; gap:12px; padding:14px 18px; position:sticky; top:0; z-index:5; background:linear-gradient(var(--bg) 85%, rgba(246,243,239,0));}
+  .avatar{width:44px; height:44px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:22px; background:var(--mint-soft);}
+  .lv-tag{font-size:10px; font-weight:800; color:var(--mint-deep);}
+  .xp-wrap{flex:1; min-width:0;}
+  .xp-meta{display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-bottom:5px;}
+  .xp-bar{height:10px; border-radius:999px; background:#e8e4de; overflow:hidden;}
+  .xp-fill{height:100%; border-radius:999px; background:linear-gradient(90deg,var(--mint),var(--mint-deep)); transition:width .5s cubic-bezier(.2,.7,.3,1);}
+  .checkin-btn{background:var(--gold); color:#fff; font-size:12px; font-weight:800; padding:8px 12px; border-radius:12px; white-space:nowrap; box-shadow:0 4px 0 #c8942f;}
+  .checkin-btn:active{transform:translateY(2px); box-shadow:0 2px 0 #c8942f;}
+  .checkin-btn.done{background:#e2ddd2; box-shadow:0 4px 0 #c8c2b4; color:#8b877c;}
+
+  /* ---------- subject cards ---------- */
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:16px;}
+  .subject-card{position:relative; background:var(--card); border-radius:var(--r); box-shadow:var(--shadow); padding:16px; transition:transform .12s ease; overflow:hidden;}
+  .subject-card:active{transform:scale(.96);}
+  .subject-card .icon{font-size:30px;}
+  .subject-card .name{font-weight:800; font-size:15px; margin-top:8px;}
+  .subject-card .cnt{font-size:11px; color:var(--muted); margin-top:2px;}
+  .ring{position:absolute; top:14px; right:14px;}
+  .ring svg{display:block; transform:rotate(-90deg);}
+  .ring .ring-txt{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:800; color:var(--mint-deep);}
+
+  /* ---------- mode cards ---------- */
+  .modes{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px;}
+  .mode-card{background:var(--card); border-radius:var(--r); box-shadow:var(--shadow); padding:16px; transition:transform .12s ease;}
+  .mode-card:active{transform:scale(.96);}
+  .mode-card .m-icon{font-size:24px;}
+  .mode-card .m-name{font-weight:800; font-size:14px; margin-top:8px;}
+  .mode-card .m-desc{font-size:11px; color:var(--muted); margin-top:2px;}
+
+  /* ---------- quiz ---------- */
+  #screen-quiz{padding-bottom:0;}
+  .quiz-top{display:flex; align-items:center; gap:10px; padding:12px 16px; position:sticky; top:0; background:var(--bg); z-index:6;}
+  .q-back{width:34px; height:34px; border-radius:10px; background:var(--card); box-shadow:var(--shadow); font-size:16px; color:var(--muted); flex:none;}
+  .q-progress{flex:1; height:8px; border-radius:999px; background:#e8e4de; overflow:hidden;}
+  .q-progress .fill{height:100%; background:var(--mint); transition:width .3s ease; border-radius:999px;}
+  .q-count{font-size:12px; font-weight:800; color:var(--muted); white-space:nowrap;}
+  .q-combo{font-size:11px; font-weight:800; color:var(--coral-deep); white-space:nowrap; opacity:0; transition:opacity .2s;}
+  .q-combo.on{opacity:1; animation:comboPop .4s ease;}
+  .quiz-body{padding:14px 18px 120px;}
+  .q-type-tag{display:inline-block; font-size:11px; font-weight:800; padding:3px 9px; border-radius:8px; margin-bottom:10px;}
+  .tag-single{background:var(--blue-soft); color:var(--blue-deep);}
+  .tag-multi{background:var(--coral-soft); color:var(--coral-deep);}
+  .tag-judge{background:var(--mint-soft); color:var(--mint-deep);}
+  .q-stem{font-size:17px; font-weight:700; line-height:1.6;}
+  .q-options{margin-top:18px; display:flex; flex-direction:column; gap:12px;}
+  .opt{
+    display:flex; align-items:flex-start; gap:12px; background:var(--card);
+    border-radius:16px; padding:14px 14px; border:2px solid transparent;
+    box-shadow:var(--shadow); transition:transform .1s ease, border-color .15s ease, background .15s ease;
+  }
+  .opt:active{transform:scale(.97);}
+  .opt .key{width:28px; height:28px; flex:none; border-radius:9px; background:#f0ece6; color:#8b877c; font-weight:800; font-size:14px; display:flex; align-items:center; justify-content:center; transition:all .15s ease;}
+  .opt .txt{flex:1; font-size:15px; padding-top:2px;}
+  .opt.sel{border-color:var(--blue); background:#f6fafc;}
+  .opt.sel .key{background:var(--blue); color:#fff;}
+  .opt.correct{border-color:var(--correct); background:var(--correct-soft); animation:bounce .45s ease;}
+  .opt.correct .key{background:var(--correct); color:#fff;}
+  .opt.wrong{border-color:var(--wrong); background:var(--wrong-soft); animation:shake .45s ease;}
+  .opt.wrong .key{background:var(--wrong); color:#fff;}
+  .opt.dim{opacity:.55;}
+  .q-explain{margin-top:16px; background:var(--card-2); border-radius:14px; padding:14px; font-size:13px; border-left:4px solid var(--mint); display:none;}
+  .q-explain.show{display:block; animation:slideUp .3s ease;}
+  .q-explain .ex-title{font-weight:800; color:var(--mint-deep); margin-bottom:4px; font-size:13px;}
+
+  .quiz-action{position:fixed; left:0; right:0; bottom:0; padding:12px 18px calc(12px + env(safe-area-inset-bottom)); background:linear-gradient(rgba(246,243,239,0), var(--bg) 30%); z-index:10;}
+  .quiz-action .inner{max-width:560px; margin:0 auto;}
+
+  /* ---------- result ---------- */
+  .result-hero{text-align:center; padding:20px 0 8px;}
+  .result-emoji{font-size:56px; animation:pop .5s ease;}
+  .result-acc{font-size:40px; font-weight:900; margin-top:8px;}
+  .result-stats{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin:18px 0;}
+  .stat{background:var(--card); border-radius:14px; padding:14px 8px; text-align:center; box-shadow:var(--shadow);}
+  .stat .v{font-size:20px; font-weight:900;}
+  .stat .l{font-size:11px; color:var(--muted); margin-top:2px;}
+  .lv-progress{margin:14px 0;}
+  .lv-progress .bar{height:14px; border-radius:999px; background:#e8e4de; overflow:hidden;}
+  .lv-progress .fill{height:100%; background:linear-gradient(90deg,var(--gold),#f0c674); width:0; transition:width 1s cubic-bezier(.2,.7,.3,1);}
+  .lv-progress .lbl{display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:6px;}
+
+  /* ---------- wrong book / profile ---------- */
+  .w-item{background:var(--card); border-radius:14px; padding:14px; margin-bottom:10px; box-shadow:var(--shadow);}
+  .w-item .w-stem{font-size:14px; font-weight:700;}
+  .w-item .w-meta{font-size:12px; color:var(--muted); margin-top:6px; display:flex; gap:8px; flex-wrap:wrap;}
+  .w-item .w-ans{color:var(--correct); font-weight:700;}
+  .clear-btn{margin-top:4px;}
+
+  .badge-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:14px;}
+  .badge{background:var(--card); border-radius:16px; padding:14px 8px; text-align:center; box-shadow:var(--shadow);}
+  .badge .b-icon{font-size:28px; filter:grayscale(1); opacity:.35;}
+  .badge.earned .b-icon{filter:none; opacity:1;}
+  .badge .b-name{font-size:12px; font-weight:800; margin-top:6px;}
+  .badge .b-desc{font-size:10px; color:var(--muted); margin-top:2px;}
+
+  .stat-row{display:flex; gap:10px; margin-top:14px;}
+  .stat-row .stat{flex:1;}
+
+  /* ---------- bottom nav ---------- */
+  .tabbar{position:fixed; left:0; right:0; bottom:0; background:rgba(255,255,255,.96); backdrop-filter:blur(10px); border-top:1px solid var(--line); display:flex; z-index:9; padding-bottom:env(safe-area-inset-bottom);}
+  .tabbar .inner{max-width:560px; margin:0 auto; display:flex; width:100%;}
+  .tab{flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 0 10px; font-size:11px; color:var(--muted); font-weight:600;}
+  .tab .t-icon{font-size:20px;}
+  .tab.active{color:var(--mint-deep);}
+  .tab.active .t-icon{transform:translateY(-2px);}
+
+  /* ---------- toast / combo ---------- */
+  #toast{position:fixed; left:50%; top:18%; transform:translate(-50%,-20px); background:rgba(60,60,60,.92); color:#fff; padding:12px 20px; border-radius:14px; font-size:14px; font-weight:700; opacity:0; pointer-events:none; transition:all .25s ease; z-index:50; max-width:80%; text-align:center;}
+  #toast.show{opacity:1; transform:translate(-50%,0);}
+  #comboPop{position:fixed; left:50%; top:34%; transform:translate(-50%,0) scale(.5); font-size:34px; font-weight:900; color:var(--coral-deep); text-shadow:0 2px 8px rgba(0,0,0,.12); opacity:0; pointer-events:none; z-index:51;}
+  #comboPop.show{animation:comboBoom .9s ease forwards;}
+
+  /* ---------- error box ---------- */
+  #errorBox{position:fixed; left:12px; right:12px; bottom:12px; background:#d9534f; color:#fff; border-radius:12px; padding:12px 14px; font-size:12px; z-index:99; display:none; max-width:560px; margin:0 auto; box-shadow:var(--shadow-lg);}
+
+  /* ---------- animations ---------- */
+  @keyframes slideIn{from{opacity:0; transform:translateX(18px);} to{opacity:1; transform:none;}}
+  @keyframes slideUp{from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:none;}}
+  @keyframes pop{0%{transform:scale(.5); opacity:0;} 60%{transform:scale(1.15);} 100%{transform:scale(1); opacity:1;}}
+  @keyframes bounce{0%{transform:translateY(0);} 35%{transform:translateY(-8px);} 60%{transform:translateY(2px);} 100%{transform:translateY(0);}}
+  @keyframes shake{0%,100%{transform:translateX(0);} 20%{transform:translateX(-7px);} 40%{transform:translateX(7px);} 60%{transform:translateX(-4px);} 80%{transform:translateX(4px);}}
+  @keyframes comboPop{0%{transform:scale(.6);} 60%{transform:scale(1.3);} 100%{transform:scale(1);}}
+  @keyframes comboBoom{0%{opacity:0; transform:translate(-50%,0) scale(.4);} 30%{opacity:1; transform:translate(-50%,-12px) scale(1.25);} 60%{transform:translate(-50%,-20px) scale(1);} 100%{opacity:0; transform:translate(-50%,-40px) scale(1);}}
+  @keyframes floatUp{0%{opacity:0; transform:translateY(0);} 20%{opacity:1;} 100%{opacity:0; transform:translateY(-40px);}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ HOME ============ -->
+  <div id="screen-home" class="screen">
+    <div class="topbar">
+      <div class="avatar" id="home-avatar">🌱</div>
+      <div class="xp-wrap">
+        <div class="xp-meta"><span id="home-level">Lv.1 医学小白</span><span id="home-xp">0 XP</span></div>
+        <div class="xp-bar"><div class="xp-fill" id="home-xp-fill"></div></div>
+      </div>
+      <button class="checkin-btn" id="btn-checkin" onclick="checkin()">📅 签到</button>
+    </div>
+    <div class="wrap">
+      <div class="h1">今天也要进步哦 💪</div>
+      <div class="sub">选择科目，开始你的医学闯关之旅</div>
+      <div class="grid" id="home-grid"></div>
+    </div>
+  </div>
+
+  <!-- ============ SUBJECT ============ -->
+  <div id="screen-subject" class="screen">
+    <div class="wrap">
+      <button class="btn btn-ghost" style="width:auto; padding:10px 16px; font-size:14px;" onclick="goHome()">‹ 返回</button>
+      <div class="row" style="margin-top:16px;">
+        <span class="icon-big" id="subject-icon">🦠</span>
+        <div>
+          <div class="h1" id="subject-name">科目</div>
+          <div class="sub" id="subject-progress">0/0 题已做</div>
+        </div>
+      </div>
+      <div class="modes" id="subject-modes"></div>
+    </div>
+  </div>
+
+  <!-- ============ QUIZ ============ -->
+  <div id="screen-quiz" class="screen">
+    <div class="quiz-top">
+      <button class="q-back" onclick="quitQuiz()">✕</button>
+      <div class="q-progress"><div class="fill" id="quiz-fill"></div></div>
+      <span class="q-count" id="quiz-count">1/10</span>
+      <span class="q-combo" id="quiz-combo">🔥 连击</span>
+    </div>
+    <div class="quiz-body" id="quiz-body"></div>
+    <div class="quiz-action"><div class="inner"><button class="btn btn-primary" id="btn-submit" disabled>提交答案</button></div></div>
+  </div>
+
+  <!-- ============ RESULT ============ -->
+  <div id="screen-result" class="screen">
+    <div class="wrap">
+      <div class="result-hero">
+        <div class="result-emoji" id="result-emoji">🎉</div>
+        <div class="h1" id="result-title" style="margin-top:8px;">完成练习！</div>
+        <div class="result-acc" id="result-acc">100%</div>
+      </div>
+      <div class="result-stats" id="result-stats"></div>
+      <div class="card">
+        <div class="lv-progress">
+          <div class="lbl"><span id="result-lv">Lv.1</span><span id="result-xp-gain">+0 XP</span></div>
+          <div class="bar"><div class="fill" id="result-lv-fill"></div></div>
+          <div class="lbl"><span class="muted" id="result-lv-range">0/100</span><span class="muted" id="result-lv-next">距离升级还差 100</span></div>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; margin-top:16px;">
+        <button class="btn btn-ghost" onclick="retryQuiz()">再来一次</button>
+        <button class="btn btn-primary" style="flex:1.4;" onclick="goHome()">返回首页</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ WRONG BOOK ============ -->
+  <div id="screen-wrong" class="screen">
+    <div class="wrap">
+      <div class="row" style="justify-content:space-between;">
+        <div><div class="h1">错题本 📕</div><div class="sub" id="wrong-count">共 0 道错题</div></div>
+        <button class="btn btn-coral clear-btn" style="width:auto; padding:10px 14px; font-size:13px;" onclick="clearWrong()">清空</button>
+      </div>
+      <div id="wrong-list" style="margin-top:16px;"></div>
+    </div>
+  </div>
+
+  <!-- ============ PROFILE ============ -->
+  <div id="screen-profile" class="screen">
+    <div class="wrap">
+      <div class="card">
+        <div class="row">
+          <div class="avatar" style="width:58px; height:58px; font-size:30px;" id="profile-avatar">🌱</div>
+          <div style="flex:1;">
+            <div style="font-weight:800; font-size:18px;" id="profile-title">医学小白</div>
+            <div class="sub" id="profile-sub">Lv.1 · 累计 0 XP</div>
+          </div>
+        </div>
+        <div class="lv-progress" style="margin-top:14px;">
+          <div class="bar"><div class="fill" id="profile-xp-fill"></div></div>
+        </div>
+      </div>
+      <div class="stat-row">
+        <div class="stat"><div class="v" id="stat-answered">0</div><div class="l">答题数</div></div>
+        <div class="stat"><div class="v" id="stat-correct">0</div><div class="l">答对</div></div>
+        <div class="stat"><div class="v" id="stat-streak">0</div><div class="l">签到连续</div></div>
+      </div>
+      <div class="h1" style="font-size:17px; margin-top:22px;">成就徽章 🏅</div>
+      <div class="badge-grid" id="badge-grid"></div>
+    </div>
+  </div>
+
+  <!-- ============ BOTTOM NAV ============ -->
+  <div class="tabbar" id="tabbar">
+    <div class="inner">
+      <button class="tab active" data-tab="home" onclick="switchTab('home')"><span class="t-icon">🏠</span>首页</button>
+      <button class="tab" data-tab="wrong" onclick="switchTab('wrong')"><span class="t-icon">📕</span>错题本</button>
+      <button class="tab" data-tab="profile" onclick="switchTab('profile')"><span class="t-icon">👤</span>我的</button>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+<div id="comboPop"></div>
+<div id="errorBox"></div>
+
+<script>
+var BANKS = [
+ {
+  "id": "micro",
+  "name": "微生物与毒理",
+  "icon": "🦠",
+  "questions": [
+   {
+    "type": "single",
+    "stem": "属于非细胞型微生物的是",
+    "options": [
+     "病毒",
+     "细菌",
+     "支原体",
+     "真菌",
+     "放线菌"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.病毒。"
+   },
+   {
+    "type": "single",
+    "stem": "HIV 的感染特点不包括",
+    "options": [
+     "潜伏期长",
+     "引起严重的免疫系统损伤",
+     "发生各种肿瘤",
+     "通过垂直传播造成胎儿感染",
+     "常常由于原发外源性感染而致死"
+    ],
+    "answer": "E",
+    "explain": "正确答案为 E.常常由于原发外源性感染而致死。"
+   },
+   {
+    "type": "single",
+    "stem": "下列哪种不是细菌的基本形态？",
+    "options": [
+     "球形",
+     "棒状",
+     "螺形",
+     "梨形",
+     "弧形"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.梨形。"
+   },
+   {
+    "type": "single",
+    "stem": "细菌个体微小，通常以什么为测量单位",
+    "options": [
+     "μm",
+     "nm",
+     "cm",
+     "pm",
+     "mm"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.μm。"
+   },
+   {
+    "type": "single",
+    "stem": "下列哪项不是细菌的基本结构",
+    "options": [
+     "细胞壁",
+     "细胞膜",
+     "细胞质",
+     "芽胞",
+     "核质"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.芽胞。"
+   },
+   {
+    "type": "single",
+    "stem": "G+菌细胞壁内特有的成分是",
+    "options": [
+     "肽聚糖",
+     "磷壁酸",
+     "脂蛋白",
+     "脂质双层",
+     "脂多糖"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.磷壁酸。"
+   },
+   {
+    "type": "single",
+    "stem": "G-菌细胞壁的组成成分中不包括",
+    "options": [
+     "肽聚糖",
+     "磷壁酸",
+     "脂蛋白",
+     "脂质双层",
+     "脂多糖"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.磷壁酸。"
+   },
+   {
+    "type": "single",
+    "stem": "细菌毒素中，毒性最强的是",
+    "options": [
+     "破伤风痉挛毒素",
+     "金葡菌肠毒素",
+     "白喉外毒素",
+     "霍乱肠毒素",
+     "肉毒毒素"
+    ],
+    "answer": "E",
+    "explain": "正确答案为 E.肉毒毒素。"
+   },
+   {
+    "type": "single",
+    "stem": "抵抗力最强的细菌结构是",
+    "options": [
+     "细胞壁",
+     "荚膜",
+     "芽胞",
+     "鞭毛",
+     "菌毛"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.芽胞。"
+   },
+   {
+    "type": "single",
+    "stem": "具有抗吞噬功能的细菌结构是",
+    "options": [
+     "荚膜",
+     "芽胞",
+     "鞭毛",
+     "菌毛",
+     "质粒"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.荚膜。"
+   },
+   {
+    "type": "single",
+    "stem": "与细菌粘附有关的细菌结构是",
+    "options": [
+     "细胞壁",
+     "荚膜",
+     "芽胞",
+     "鞭毛",
+     "菌毛"
+    ],
+    "answer": "E",
+    "explain": "正确答案为 E.菌毛。"
+   },
+   {
+    "type": "single",
+    "stem": "细菌的特殊结构不包括",
+    "options": [
+     "荚膜",
+     "芽胞",
+     "鞭毛",
+     "菌毛",
+     "核质"
+    ],
+    "answer": "E",
+    "explain": "正确答案为 E.核质。"
+   },
+   {
+    "type": "single",
+    "stem": "缺乏哪一种结构，细菌仍可生长繁殖",
+    "options": [
+     "细胞壁",
+     "细胞膜",
+     "细胞质",
+     "核质",
+     "核糖体"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.细胞壁。"
+   },
+   {
+    "type": "single",
+    "stem": "对鞭毛叙述正确的是",
+    "options": [
+     "化学成分为蛋白质",
+     "是细菌的运动器官",
+     "某些鞭毛与细菌致病性有关",
+     "根据鞭毛的位置、多少，可进行细菌鉴别",
+     "以上均是"
+    ],
+    "answer": "E",
+    "explain": "正确答案为 E.以上均是。"
+   },
+   {
+    "type": "single",
+    "stem": "对荚膜叙述正确的是",
+    "options": [
+     "菌体分泌到体外的一层粘液状物质",
+     "化学成分是多糖或多肽",
+     "可抗吞噬",
+     "具有抗原性，可用于鉴别细菌",
+     "以上均是"
+    ],
+    "answer": "E",
+    "explain": "正确答案为 E.以上均是。"
+   },
+   {
+    "type": "single",
+    "stem": "对菌毛叙述错误的是",
+    "options": [
+     "菌毛比鞭毛细短而直",
+     "有普通菌毛与性菌毛两种",
+     "是细菌的运动器官",
+     "普通菌毛与细菌粘附有关",
+     "细菌的耐药性可通过性菌毛传递"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.是细菌的运动器官。"
+   },
+   {
+    "type": "single",
+    "stem": "革兰染色所用试剂的顺序是",
+    "options": [
+     "稀释复红→碘液→酒精→结晶紫",
+     "结晶紫→酒精→碘液→稀释复红",
+     "结晶紫→碘液→酒精→稀释复红",
+     "稀释复红→酒精→结晶紫→碘液",
+     "稀释复红→结晶紫→碘液→酒精"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.结晶紫→碘液→酒精→稀释复红。"
+   },
+   {
+    "type": "single",
+    "stem": "病原菌进入血流,并在其中生长繁殖,产生毒素,引起严重的全身中毒症状属于",
+    "options": [
+     "菌血症",
+     "毒血症",
+     "败血症",
+     "脓毒血症",
+     "内毒素血症"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.败血症。"
+   },
+   {
+    "type": "single",
+    "stem": "细菌繁殖的方式一般为",
+    "options": [
+     "有性二分裂",
+     "无性二分裂",
+     "复制",
+     "菌丝分枝",
+     "菌丝断裂"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.无性二分裂。"
+   },
+   {
+    "type": "single",
+    "stem": "细菌生长繁殖的条件不包括",
+    "options": [
+     "营养物质",
+     "酸碱度",
+     "温度",
+     "气体",
+     "毒力"
+    ],
+    "answer": "E",
+    "explain": "正确答案为 E.毒力。"
+   },
+   {
+    "type": "single",
+    "stem": "单个细菌在固体培养基上生长可形成",
+    "options": [
+     "菌丝",
+     "菌苔",
+     "菌落",
+     "菌膜",
+     "菌毛"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.菌落。"
+   },
+   {
+    "type": "single",
+    "stem": "具有粘附作用的细菌结构是",
+    "options": [
+     "鞭毛",
+     "芽胞",
+     "荚膜",
+     "性菌毛",
+     "普通菌毛"
+    ],
+    "answer": "E",
+    "explain": "正确答案为 E.普通菌毛。"
+   },
+   {
+    "type": "single",
+    "stem": "不属于细菌代谢产物的是",
+    "options": [
+     "色素",
+     "毒素",
+     "热原质",
+     "抗毒素",
+     "维生素"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.抗毒素。"
+   },
+   {
+    "type": "single",
+    "stem": "不符合菌落的描述是",
+    "options": [
+     "一个菌落由一个细菌繁殖而成",
+     "是一个细菌细胞",
+     "一个菌落包含成千上万个细菌",
+     "肉眼可见",
+     "可分为 S、R 菌落"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.是一个细菌细胞。"
+   },
+   {
+    "type": "single",
+    "stem": "消毒是指",
+    "options": [
+     "杀死物体上病原微生物的方法",
+     "杀死物体上所有微生物包括芽胞在内的方法",
+     "抑制微生物生长繁殖的方法",
+     "使物体上不存在活的微生物",
+     "防止微生物进入机体或物体的操作技术"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.杀死物体上病原微生物的方法。"
+   },
+   {
+    "type": "single",
+    "stem": "我国毒理学起步较晚，20世纪50年代根据国家发展的需要首先开展了",
+    "options": [
+     "临床毒理学",
+     "遗传毒理学",
+     "工业毒理学",
+     "药理毒理学",
+     "卫生毒理学"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.工业毒理学。"
+   },
+   {
+    "type": "single",
+    "stem": "被称为现代毒理学之父的是",
+    "options": [
+     "Ofila",
+     "Magendie",
+     "Bernard",
+     "Schmiedeberg",
+     "Lewin"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.Ofila。"
+   },
+   {
+    "type": "single",
+    "stem": "FDA对视频、药品和化妆品中化学物的安全性评价对其进行规范管理，属于毒理学中的",
+    "options": [
+     "环境毒理学",
+     "分析毒理学",
+     "药物毒理学",
+     "管理毒理学",
+     "食品管理学"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.管理毒理学。"
+   },
+   {
+    "type": "single",
+    "stem": "黄曲霉素主要由哪种霉菌产生？",
+    "options": [
+     "毛霉",
+     "寄生曲霉",
+     "根霉",
+     "青霉",
+     "木霉"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.寄生曲霉。"
+   },
+   {
+    "type": "single",
+    "stem": "黄曲霉素中，毒性及致癌性最强的是哪一种？",
+    "options": [
+     "黄曲霉素G1",
+     "黄曲霉素M1",
+     "黄曲霉素B1",
+     "黄曲霉素B2",
+     "黄曲霉素G2"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.黄曲霉素B1。"
+   },
+   {
+    "type": "single",
+    "stem": "黄曲霉素主要损害的靶器官是：",
+    "options": [
+     "肾脏",
+     "肺脏",
+     "大脑",
+     "肝脏",
+     "心脏"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.肝脏。"
+   },
+   {
+    "type": "single",
+    "stem": "黄曲霉素进入人体后，主要通过哪个器官进行代谢转化并诱发癌症？",
+    "options": [
+     "肺",
+     "肾",
+     "肝",
+     "肠",
+     "胃"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.肝。"
+   },
+   {
+    "type": "single",
+    "stem": "根据世界卫生组织标准，食品中黄曲霉素B1的限量极严，这是因为：",
+    "options": [
+     "它容易挥发",
+     "它具有强致癌性",
+     "它影响食物口感",
+     "它易被高温破坏",
+     "它会导致急性腹泻"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.它具有强致癌性。"
+   },
+   {
+    "type": "single",
+    "stem": "日常生活中，哪种食物最容易受到黄曲霉素的污染？",
+    "options": [
+     "苹果",
+     "菠菜",
+     "花生",
+     "鸡肉",
+     "牛奶"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.花生。"
+   },
+   {
+    "type": "single",
+    "stem": "黄曲霉素的毒性非常剧烈，其毒性是砒霜的多少倍？",
+    "options": [
+     "10倍",
+     "38倍",
+     "68倍",
+     "100倍",
+     "150倍"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.68倍。"
+   },
+   {
+    "type": "single",
+    "stem": "黄曲霉素M1常存在于：",
+    "options": [
+     "发霉的花生中",
+     "变质的玉米中",
+     "牛奶及奶制品中",
+     "调味品中",
+     "坚果表面"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.牛奶及奶制品中。"
+   },
+   {
+    "type": "single",
+    "stem": "家庭中如何有效预防黄曲霉素滋生？",
+    "options": [
+     "高温煮沸所有食物",
+     "保持厨具干燥清洁",
+     "用盐水浸泡食物",
+     "将食物存放在冰箱底层",
+     "每日暴晒食物"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.保持厨具干燥清洁。"
+   },
+   {
+    "type": "single",
+    "stem": "少量误食可能含有黄曲霉素的食物后，不建议的做法是：",
+    "options": [
+     "立即催吐",
+     "大量饮水",
+     "适当饮用牛奶",
+     "若无症状，密切观察",
+     "立即自行服用解毒剂"
+    ],
+    "answer": "E",
+    "explain": "正确答案为 E.立即自行服用解毒剂。"
+   },
+   {
+    "type": "single",
+    "stem": "黄曲霉素可诱导癌症，主要是通过：",
+    "options": [
+     "抑制中枢神经系统",
+     "导致细胞基因突变",
+     "破坏血红细胞",
+     "引起急性中毒",
+     "导致矿物质流失"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.导致细胞基因突变。"
+   },
+   {
+    "type": "single",
+    "stem": "国际癌症研究机构（IARC）将黄曲霉素划分为：",
+    "options": [
+     "2B类可能致癌物",
+     "3类未知致癌性",
+     "1类致癌物",
+     "4类可能不致癌",
+     "2A类可能致癌物"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.1类致癌物。"
+   },
+   {
+    "type": "single",
+    "stem": "家庭烹饪时，以下哪种方法能最有效地降低粮食中黄曲霉素的毒性？",
+    "options": [
+     "长时间高温烹煮",
+     "加醋浸泡",
+     "微波或紫外线处理",
+     "水流清洗",
+     "高压蒸煮"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.微波或紫外线处理。"
+   },
+   {
+    "type": "single",
+    "stem": "微塑料是一种什么类型的污染物？",
+    "options": [
+     "生物污染物",
+     "化学污染物",
+     "物理污染物",
+     "新兴环境污染物",
+     "放射性污染物"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.新兴环境污染物。"
+   },
+   {
+    "type": "single",
+    "stem": "微塑料最可能通过哪种途径进入人体？",
+    "options": [
+     "呼吸道吸入",
+     "皮肤接触",
+     "食物链和饮用水",
+     "输血传播",
+     "母婴垂直传播"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.食物链和饮用水。"
+   },
+   {
+    "type": "single",
+    "stem": "微塑料在环境中：",
+    "options": [
+     "极易降解",
+     "难以降解，持久存在",
+     "很快被生物分解",
+     "遇水迅速溶解",
+     "与有机物结合后无毒"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.难以降解，持久存在。"
+   },
+   {
+    "type": "single",
+    "stem": "微塑料对哺乳动物的潜在危害不包括：",
+    "options": [
+     "在器官中积累",
+     "引发炎症反应",
+     "携带并释放有害化学物",
+     "提供必需营养素",
+     "可能影响免疫系统"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.提供必需营养素。"
+   },
+   {
+    "type": "single",
+    "stem": "微塑料进入人体后，主要的排泄途径是：",
+    "options": [
+     "汗液",
+     "呼吸",
+     "肾脏经尿液",
+     "不完全清楚，可能部分经肠道",
+     "唾液"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.不完全清楚，可能部分经肠道。"
+   },
+   {
+    "type": "single",
+    "stem": "目前对微塑料的人类健康风险评估：",
+    "options": [
+     "已非常明确",
+     "仍处于研究阶段，存在不确定性",
+     "认为完全没有风险",
+     "仅关注海洋生物",
+     "已制定全球统一安全标准"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.仍处于研究阶段，存在不确定性。"
+   },
+   {
+    "type": "single",
+    "stem": "微塑料可能吸附并传递其他环境污染物，这被称为：",
+    "options": [
+     "载体效应",
+     "协同效应",
+     "拮抗效应",
+     "增毒效应",
+     "催化效应"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.载体效应。"
+   },
+   {
+    "type": "single",
+    "stem": "研究微塑料毒性机制时，不包括下列哪个层面？",
+    "options": [
+     "个体行为学变化",
+     "器官病理学改变",
+     "细胞炎症反应",
+     "分子水平基因表达",
+     "改变万有引力常数"
+    ],
+    "answer": "E",
+    "explain": "正确答案为 E.改变万有引力常数。"
+   },
+   {
+    "type": "single",
+    "stem": "减少微塑料个人暴露的建议包括：",
+    "options": [
+     "多使用塑料制品",
+     "减少一次性塑料用品使用",
+     "常饮瓶装水",
+     "焚烧塑料垃圾",
+     "使用含塑料微珠的洗护品"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.减少一次性塑料用品使用。"
+   },
+   {
+    "type": "multi",
+    "stem": "属于原核细胞型微生物的是",
+    "options": [
+     "噬菌体",
+     "寄生虫",
+     "支原体",
+     "立克次体",
+     "衣原体"
+    ],
+    "answer": "CDE",
+    "explain": "正确答案为 C.支原体；D.立克次体；E.衣原体。"
+   },
+   {
+    "type": "multi",
+    "stem": "属于真核细胞型微生物的是",
+    "options": [
+     "螺旋体",
+     "放线菌",
+     "真菌",
+     "细菌",
+     "寄生虫"
+    ],
+    "answer": "CE",
+    "explain": "正确答案为 C.真菌；E.寄生虫。"
+   },
+   {
+    "type": "multi",
+    "stem": "属于非细胞型微生物的是",
+    "options": [
+     "真菌",
+     "噬菌体",
+     "动物病毒",
+     "立克次体",
+     "衣原体"
+    ],
+    "answer": "BC",
+    "explain": "正确答案为 B.噬菌体；C.动物病毒。"
+   },
+   {
+    "type": "multi",
+    "stem": "下列属于1973年以来发现的新病原的是",
+    "options": [
+     "轮状病毒",
+     "幽门螺杆菌",
+     "埃博拉病毒",
+     "结核杆菌",
+     "阮粒"
+    ],
+    "answer": "ABCE",
+    "explain": "正确答案为 A.轮状病毒；B.幽门螺杆菌；C.埃博拉病毒；E.阮粒。"
+   },
+   {
+    "type": "multi",
+    "stem": "下列对原核细胞型微生物结构的描述中，正确的是",
+    "options": [
+     "有含肽聚糖的细胞壁",
+     "能以二分裂方式繁殖",
+     "含有线粒体、内质网、溶酶体等细胞器",
+     "细胞核内含染色体遗传物质",
+     "无核膜，核质为裸露环状DNA"
+    ],
+    "answer": "ABE",
+    "explain": "正确答案为 A.有含肽聚糖的细胞壁；B.能以二分裂方式繁殖；E.无核膜，核质为裸露环状DNA。"
+   },
+   {
+    "type": "multi",
+    "stem": "属于单细胞原生动物的寄生虫是",
+    "options": [
+     "溶组织内阿米巴",
+     "杜氏利什曼原虫",
+     "阴道毛滴虫",
+     "华支睾吸虫",
+     "刚地弓形虫"
+    ],
+    "answer": "ABCE",
+    "explain": "正确答案为 A.溶组织内阿米巴；B.杜氏利什曼原虫；C.阴道毛滴虫；E.刚地弓形虫。"
+   },
+   {
+    "type": "multi",
+    "stem": "被认为是微生物学奠基人的是",
+    "options": [
+     "Edward Jenner",
+     "Louis Paseur",
+     "Lister",
+     "Robert Koch",
+     "Antony van Leeuwenhoek"
+    ],
+    "answer": "BD",
+    "explain": "正确答案为 B.Louis Paseur；D.Robert Koch。"
+   },
+   {
+    "type": "multi",
+    "stem": "关于细菌的叙述，正确的是",
+    "options": [
+     "按形态可分为球菌、杆菌和螺形菌三大类",
+     "无核膜或核仁，细胞器不完善，属于非细胞型微生物",
+     "大多数病原菌均在有氧条件下生长较好",
+     "大多数病原菌生长速度较快",
+     "大多数病原菌具有细胞壁"
+    ],
+    "answer": "ACDE",
+    "explain": "正确答案为 A.按形态可分为球菌、杆菌和螺形菌三大类；C.大多数病原菌均在有氧条件下生长较好；D.大多数病原菌生长速度较快；E.大多数病原菌具有细胞壁。"
+   },
+   {
+    "type": "multi",
+    "stem": "气象因素的高气温环境可使机体产生以下哪些反应",
+    "options": [
+     "皮肤毛细血管扩张",
+     "血循环加快",
+     "促进化学物经消化吸收",
+     "促进化学物经皮肤和呼吸道吸收",
+     "呼吸加速"
+    ],
+    "answer": "ABDE",
+    "explain": "正确答案为 A.皮肤毛细血管扩张；B.血循环加快；D.促进化学物经皮肤和呼吸道吸收；E.呼吸加速。"
+   },
+   {
+    "type": "multi",
+    "stem": "暴露评估应描述暴露的",
+    "options": [
+     "暴露特征",
+     "暴露源",
+     "体内剂量水平",
+     "暴露的变异性",
+     "不确定性"
+    ],
+    "answer": "ABCDE",
+    "explain": "正确答案为 A.暴露特征；B.暴露源；C.体内剂量水平；D.暴露的变异性；E.不确定性。"
+   },
+   {
+    "type": "multi",
+    "stem": "预警原则由下列哪几个核心部分组成",
+    "options": [
+     "面对不确定性时,采取预防行动",
+     "将证明无毒的责任转移至活动支持者",
+     "拓宽探索,以期替代可能有害的行动",
+     "在措施应用中无歧视性",
+     "提高决策的公众参与"
+    ],
+    "answer": "ABCE",
+    "explain": "正确答案为 A.面对不确定性时,采取预防行动；B.将证明无毒的责任转移至活动支持者；C.拓宽探索,以期替代可能有害的行动；E.提高决策的公众参与。"
+   },
+   {
+    "type": "multi",
+    "stem": "机体对DNA损伤修复的途径包括",
+    "options": [
+     "直接修复",
+     "碱基切除修复",
+     "核苷酸切除修复",
+     "双链断裂修复",
+     "错配修复和链内交联修复"
+    ],
+    "answer": "ABCDE",
+    "explain": "正确答案为 A.直接修复；B.碱基切除修复；C.核苷酸切除修复；D.双链断裂修复；E.错配修复和链内交联修复。"
+   },
+   {
+    "type": "multi",
+    "stem": "下列哪些是体细胞突变的后果",
+    "options": [
+     "致癌",
+     "衰老",
+     "显性致死",
+     "动脉粥样硬化",
+     "致畸"
+    ],
+    "answer": "ABDE",
+    "explain": "正确答案为 A.致癌；B.衰老；D.动脉粥样硬化；E.致畸。"
+   },
+   {
+    "type": "multi",
+    "stem": "属于化学致癌物的是",
+    "options": [
+     "苯并(a)芘",
+     "黄曲霉素",
+     "苯",
+     "镉",
+     "放射"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.苯并(a)芘；B.黄曲霉素；C.苯；D.镉。"
+   },
+   {
+    "type": "multi",
+    "stem": "化学致癌过程中,易受下列哪些因素影响",
+    "options": [
+     "年龄与性别",
+     "联合作用",
+     "化学致癌因素",
+     "饮食与营养",
+     "遗传易感性"
+    ],
+    "answer": "ABCDE",
+    "explain": "正确答案为 A.年龄与性别；B.联合作用；C.化学致癌因素；D.饮食与营养；E.遗传易感性。"
+   },
+   {
+    "type": "multi",
+    "stem": "常用的毒理学研究方法",
+    "options": [
+     "体内试验",
+     "体外试验",
+     "人体观察",
+     "流行病学研究",
+     "临床诊断实验"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.体内试验；B.体外试验；C.人体观察；D.流行病学研究。"
+   }
+  ]
+ },
+ {
+  "id": "epi",
+  "name": "流行病学",
+  "icon": "📊",
+  "questions": [
+   {
+    "type": "single",
+    "stem": "下列不属于用来衡量一个人的健康状况的指标是",
+    "options": [
+     "身体状况",
+     "心理状况",
+     "智商",
+     "社会适应能力"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.智商。"
+   },
+   {
+    "type": "single",
+    "stem": "传染病流行是指：",
+    "options": [
+     "一个地区短期内突发多例同一种传染病",
+     "一个地区突发某种历年从未或很少发生过的传染病",
+     "一个地区某种传染病的发病率显著超过该病历年的一般发病率水平",
+     "一个地区某种传染病的发病率显著超过该病历年的最高发病率水平"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.一个地区某种传染病的发病率显著超过该病历年的一般发病率水平。"
+   },
+   {
+    "type": "single",
+    "stem": "当HIV侵入机体后，未进入发病期者被称为：",
+    "options": [
+     "艾滋病病人",
+     "艾滋病病毒感染者",
+     "窗口期",
+     "艾滋病期"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.艾滋病病毒感染者。"
+   },
+   {
+    "type": "single",
+    "stem": "艾滋病病毒通过血液和血液制品传播的概率大约是：",
+    "options": [
+     "40％",
+     "60％",
+     "80％",
+     "100％"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.100％。"
+   },
+   {
+    "type": "single",
+    "stem": "维生素C 可以防止下列哪种化合物的合成？",
+    "options": [
+     "N-亚硝基化合物",
+     "杂环胺",
+     "多环芳烃",
+     "黄曲霉毒素"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.N-亚硝基化合物。"
+   },
+   {
+    "type": "single",
+    "stem": "乙型肝炎慢性化的原因中下列哪项可除外：",
+    "options": [
+     "病毒发生变异，导致免疫逃逸",
+     "母婴传播或幼儿期感染，导致免疫耐受",
+     "病毒基因整合于宿主基因组中",
+     "乙型肝炎病毒是血液体液传播"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.乙型肝炎病毒是血液体液传播。"
+   },
+   {
+    "type": "single",
+    "stem": "成人正常呼吸频率每分钟多少次？",
+    "options": [
+     "60～100 次",
+     "20～30 次",
+     "16～20 次",
+     "30～60 次"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.16～20 次。"
+   },
+   {
+    "type": "single",
+    "stem": "高血压最严重的并发症是",
+    "options": [
+     "膀胱癌、乳腺癌",
+     "脑中风、冠心病",
+     "痛风、肺心病",
+     "肺癌、糖尿病"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.脑中风、冠心病。"
+   },
+   {
+    "type": "single",
+    "stem": "孩子出生时就应接种的国家免疫规划疫苗是",
+    "options": [
+     "脊灰疫苗（糖丸）+乙肝疫苗",
+     "卡介苗+脊灰疫苗",
+     "乙肝疫苗+卡介苗",
+     "麻疹+流脑疫苗"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.乙肝疫苗+卡介苗。"
+   },
+   {
+    "type": "single",
+    "stem": "毛泽东词《送瘟神》与下列哪种传染病有关",
+    "options": [
+     "疟疾",
+     "血吸虫病",
+     "霍乱",
+     "禽流感"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.血吸虫病。"
+   },
+   {
+    "type": "single",
+    "stem": "抗原抗体复合物属于下列哪一型超敏反应？",
+    "options": [
+     "Ⅰ型",
+     "Ⅱ型",
+     "Ⅲ型",
+     "Ⅳ型"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.Ⅲ型。"
+   },
+   {
+    "type": "single",
+    "stem": "下列不属于高血压常见并发症的是？",
+    "options": [
+     "中风",
+     "心脏病",
+     "肺癌",
+     "肾功能不全"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.肺癌。"
+   },
+   {
+    "type": "single",
+    "stem": "下列不属于高血压的高危因素的是？",
+    "options": [
+     "高盐饮食",
+     "感染",
+     "超重和肥胖",
+     "抽烟"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.感染。"
+   },
+   {
+    "type": "single",
+    "stem": "引起肾综合征出血热临床症状较重的病毒是",
+    "options": [
+     "辛诺柏病毒",
+     "汉城病毒",
+     "汉坦病毒",
+     "普马拉病毒",
+     "泰国病毒"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.汉坦病毒。"
+   },
+   {
+    "type": "single",
+    "stem": "手足口和流感样病例标本采集最好是在发病（）内。",
+    "options": [
+     "6天",
+     "4天",
+     "3天",
+     "5天"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.3天。"
+   },
+   {
+    "type": "single",
+    "stem": "某病例，1月5日出现咳嗽、发热等症状，1月7日于当地县人民医院就诊，病情加重，于1月10日转入浙一医院治疗，1月11日杭州市疾控核实为人感染H7N9禽流感病例，则此时，浙一医院报告该例确诊病例时，发病日期和诊断日期应分别填为：",
+    "options": [
+     "1月7日和1月11日",
+     "1月10日和1月11日",
+     "1月5日和1月10日",
+     "1月5日和1月11日"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.1月5日和1月11日。"
+   },
+   {
+    "type": "single",
+    "stem": "作业环境中，长期低剂量接触苯，对人体哪个系统的损害最大",
+    "options": [
+     "血液系统",
+     "呼吸系统",
+     "循环系统",
+     "泌尿系统"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.血液系统。"
+   },
+   {
+    "type": "single",
+    "stem": "可用于饮用水消毒的消毒剂是",
+    "options": [
+     "84 消毒液",
+     "高锰酸钾",
+     "漂白粉",
+     "双氧水"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.漂白粉。"
+   },
+   {
+    "type": "single",
+    "stem": "一位成年男性的体重指数为 26.8kg/m2，那么他属于 o",
+    "options": [
+     "肥胖",
+     "超重",
+     "正常",
+     "体重过低"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.超重。"
+   },
+   {
+    "type": "single",
+    "stem": "下列哪种人群可以适当增加粗粮的食用量，但不能过量",
+    "options": [
+     "老年人",
+     "运动不足、容易便秘的人",
+     "生长发育阶段的儿童",
+     "消化系统功能较弱的"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.运动不足、容易便秘的人。"
+   },
+   {
+    "type": "single",
+    "stem": "如果是饮用水源受到污染，则要后才能饮用",
+    "options": [
+     "消毒",
+     "杀虫",
+     "过滤",
+     "煮沸"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.消毒。"
+   },
+   {
+    "type": "single",
+    "stem": "低焦油卷烟",
+    "options": [
+     "可以降低吸烟带来的危害",
+     "等于低危害卷烟",
+     "有效去除了烟草中多种有害物质",
+     "不能降低吸烟带来的危害"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.不能降低吸烟带来的危害。"
+   },
+   {
+    "type": "single",
+    "stem": "产生药物依赖后突然停药，可能会出现的戒断症状不包括",
+    "options": [
+     "焦虑",
+     "恶心",
+     "呕吐",
+     "嗜睡"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.嗜睡。"
+   },
+   {
+    "type": "single",
+    "stem": "连续服用镇静催眠药最好不要超过多长时间，否则可能产生依赖性",
+    "options": [
+     "两个月",
+     "三个月",
+     "四个月",
+     "五个月"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.四个月。"
+   },
+   {
+    "type": "single",
+    "stem": "无并发症的麻疹患儿从出疹日计算应该隔离（ ）天",
+    "options": [
+     "3",
+     "5",
+     "7",
+     "10"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.5。"
+   },
+   {
+    "type": "single",
+    "stem": "甲型肝炎的传播途径是",
+    "options": [
+     "共用针具",
+     "粪-口",
+     "输血",
+     "空气传播"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.粪-口。"
+   },
+   {
+    "type": "single",
+    "stem": "若血吸虫主要通过以下哪种途径进入人体？",
+    "options": [
+     "不卫生饮食",
+     "皮肤接触",
+     "呼吸道吸入",
+     "动物接触"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.皮肤接触。"
+   },
+   {
+    "type": "single",
+    "stem": "我国成年人健康体重的体重指数（BMI）范围为：",
+    "options": [
+     "18～24",
+     "18.5～23.9",
+     "19～25",
+     "24～28"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.18.5～23.9。"
+   },
+   {
+    "type": "single",
+    "stem": "病原体的致病能力不包括",
+    "options": [
+     "侵袭力",
+     "毒性",
+     "机体的免疫功能",
+     "变异性"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.机体的免疫功能。"
+   },
+   {
+    "type": "single",
+    "stem": "隐性感染增多的主要临床意义是",
+    "options": [
+     "显形感染增加",
+     "潜个性感染增加",
+     "病原携带状态增加",
+     "免疫人群扩大"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.免疫人群扩大。"
+   },
+   {
+    "type": "single",
+    "stem": "孩子出生多久之后开始母乳喂养？",
+    "options": [
+     "30 分钟",
+     "1 个小时",
+     "3 个小时",
+     "6 个小时"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.1 个小时。"
+   },
+   {
+    "type": "single",
+    "stem": "对于判断疟原虫的种类最具意义的辅助检查是",
+    "options": [
+     "血常规",
+     "尿常规",
+     "薄血涂片",
+     "血培养",
+     "厚血涂片"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.薄血涂片。"
+   },
+   {
+    "type": "single",
+    "stem": "牙齿越来越受到人们的重视，因此每年的（）定为“世界爱牙日”。",
+    "options": [
+     "10 月 22 日",
+     "9 月 20 日",
+     "9 月 22 日",
+     "8 月 18 日"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.9 月 20 日。"
+   },
+   {
+    "type": "single",
+    "stem": "传染过程中，下列哪种感染类型增多对防止传染病的流行有积极意义？",
+    "options": [
+     "病原体被清除",
+     "隐性感染者",
+     "病原携带者",
+     "潜伏性感染"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.隐性感染者。"
+   },
+   {
+    "type": "single",
+    "stem": "抗生素的作用不包括",
+    "options": [
+     "抗细菌感染",
+     "抗病毒作用",
+     "抗肿瘤作用",
+     "免疫抑制用"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.抗病毒作用。"
+   },
+   {
+    "type": "single",
+    "stem": "表现为“显性感染”占优势的疾病是：",
+    "options": [
+     "流行性乙型脑炎",
+     "天花",
+     "流行性脑脊髓膜炎",
+     "百日咳"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.天花。"
+   },
+   {
+    "type": "single",
+    "stem": "慢性肝炎的原因不包括:",
+    "options": [
+     "甲型肝炎",
+     "乙型肝炎",
+     "丙型肝炎",
+     "丁型肝炎"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.甲型肝炎。"
+   },
+   {
+    "type": "single",
+    "stem": "糖尿病治疗的五驾马车是指",
+    "options": [
+     "饮食控制、运动疗法、药物治疗、戒烟戒酒、自我监测",
+     "饮食控制、运动疗法、药物治疗、教育及心理治疗、自我监测",
+     "饮食控制、运动疗法、药物治疗、教育及心理治疗、按摩与理疗"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.饮食控制、运动疗法、药物治疗、教育及心理治疗、自我监测。"
+   },
+   {
+    "type": "single",
+    "stem": "请选出不是着色剂的选项",
+    "options": [
+     "胡萝卜素、苋菜红",
+     "日落黄、虫胶色素",
+     "红曲米、柠檬黄",
+     "山梨酸、柠檬酸"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.山梨酸、柠檬酸。"
+   },
+   {
+    "type": "single",
+    "stem": "现有的常用灭鼠药物有大隆、溴敌隆、敌鼠钠盐等。这些灭鼠药属于（）。（单 选题）",
+    "options": [
+     "慢性抗凝血杀鼠毒饵剂",
+     "急性杀鼠毒饵剂"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.慢性抗凝血杀鼠毒饵剂。"
+   },
+   {
+    "type": "single",
+    "stem": "如果在呼吸、心跳停止 4 分钟内，立即在现场给予有效、正确的抢救，患者的存活率可达到",
+    "options": [
+     "30%",
+     "50%",
+     "70%",
+     "90%"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.50%。"
+   },
+   {
+    "type": "single",
+    "stem": "对重型肝炎的判断下列哪项最重要：",
+    "options": [
+     "ALT＞500U／L",
+     "总胆红素＞171umol／L",
+     "PTA＜40％",
+     "电解质紊乱"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.PTA＜40％。"
+   },
+   {
+    "type": "single",
+    "stem": "劳动者过量接触粉尘，会导致以下哪种疾病",
+    "options": [
+     "矽肺",
+     "肺结核",
+     "鼻咽癌",
+     "白血病"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.矽肺。"
+   },
+   {
+    "type": "single",
+    "stem": "吸烟会导致哪些疾病？",
+    "options": [
+     "慢性阻塞性肺病",
+     "白内障",
+     "性功能勃起障碍",
+     "流行性感冒"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.性功能勃起障碍。"
+   },
+   {
+    "type": "single",
+    "stem": "实施现场心肺复苏时，成年伤员胸外心脏按压每分钟的次数为",
+    "options": [
+     "50～60 次",
+     "60～80 次",
+     "80～90 次",
+     "90～100 次"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.90～100 次。"
+   },
+   {
+    "type": "single",
+    "stem": "造成运动中“极点”的原因是多方面的，其直接因素是",
+    "options": [
+     "运动前准备活动不充分",
+     "运动情绪过于低下",
+     "大脑氧债不断积累，并达到一定程度时",
+     "空腹或带病进行剧烈运动"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.运动前准备活动不充分。"
+   },
+   {
+    "type": "single",
+    "stem": "严重威胁女性健康的首位恶性肿瘤是",
+    "options": [
+     "卵巢癌",
+     "宫颈癌",
+     "乳腺癌",
+     "淋巴瘤"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.乳腺癌。"
+   },
+   {
+    "type": "single",
+    "stem": "糖尿病患者饮食治疗建议膳食碳水化合物所提供的热能应占总热能的",
+    "options": [
+     "20%~30%",
+     "30%~40%",
+     "40%~50%",
+     "50%~60%",
+     "60%~70%"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.50%~60%。"
+   },
+   {
+    "type": "single",
+    "stem": "粪尿分集式生态厕所的特点是便器有两个口，粪、尿不混合而分别排到储粪池和 储尿池中。这种厕所尤其适用于哪些地区",
+    "options": [
+     "南方多雨地区",
+     "土层较厚，雨量中等的温带地区",
+     "干旱缺水的山区",
+     "北方多雨地区"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.干旱缺水的山区。"
+   },
+   {
+    "type": "single",
+    "stem": "糖尿病诊断标准不包括",
+    "options": [
+     "有糖尿病症状",
+     "空腹血糖≥7.0mmol/L",
+     "餐后 2 小时血糖≥11.lmmol/L",
+     "葡萄糖负荷后 2 小时血糖≥11.lmmol/L",
+     "随机血糖≥11.1mmol/L"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.餐后 2 小时血糖≥11.lmmol/L。"
+   },
+   {
+    "type": "multi",
+    "stem": "健康江西合理膳食行动，到 2022 年和 2030 年的行动目标描述正确的是 础上提高 10%",
+    "options": [
+     "成人肥胖增长率持续减缓",
+     "居民营养健康知识知晓率分别在 2019 年基础上提高 10%和在 2022 年基",
+     "5 岁以下儿童生长迟缓率分别低于 7%和 5%",
+     "每 1 万人配备 2 名营养指导员"
+    ],
+    "answer": "ABC",
+    "explain": "正确答案为 A.成人肥胖增长率持续减缓；B.居民营养健康知识知晓率分别在 2019 年基础上提高 10%和在 2022 年基；C.5 岁以下儿童生长迟缓率分别低于 7%和 5%。"
+   },
+   {
+    "type": "multi",
+    "stem": "饮食要清淡少盐，应以谷类为主，多吃蔬菜水果和薯类，注意荤素搭配，《中国居民膳食指南》建议每人每天烹调油用量不应超过 25 克，请问脂肪摄入过多会增加下列哪些疾病的危险？",
+    "options": [
+     "肥胖",
+     "高脂血症",
+     "肝癌",
+     "动脉粥样硬化"
+    ],
+    "answer": "ABD",
+    "explain": "正确答案为 A.肥胖；B.高脂血症；D.动脉粥样硬化。"
+   },
+   {
+    "type": "multi",
+    "stem": "超重或肥胖的人，可以采取哪些方式控制体重",
+    "options": [
+     "严格限制鱼、禽、蛋、瘦肉的摄入量",
+     "每天运动至少半个小时",
+     "减少油脂的摄入",
+     "只吃蔬菜和水果"
+    ],
+    "answer": "BC",
+    "explain": "正确答案为 B.每天运动至少半个小时；C.减少油脂的摄入。"
+   },
+   {
+    "type": "multi",
+    "stem": "下列哪些行为不会感染艾滋病病毒？",
+    "options": [
+     "到公共泳池游泳",
+     "与艾滋病病毒感染者有不安全性行为",
+     "与艾滋病病毒感染者共用针头静脉注入毒品",
+     "与艾滋病病毒感染者握手、拥抱"
+    ],
+    "answer": "AD",
+    "explain": "正确答案为 A.到公共泳池游泳；D.与艾滋病病毒感染者握手、拥抱。"
+   },
+   {
+    "type": "multi",
+    "stem": "生的蔬菜、水果可能沾染（），生吃前应用清水浸泡 10 分钟再彻底洗净。",
+    "options": [
+     "致病菌",
+     "寄生虫卵",
+     "花粉",
+     "有毒有害化学物质"
+    ],
+    "answer": "ABD",
+    "explain": "正确答案为 A.致病菌；B.寄生虫卵；D.有毒有害化学物质。"
+   },
+   {
+    "type": "multi",
+    "stem": "孕妇缺碘会影响胎儿大脑的发育，还会引起",
+    "options": [
+     "早产",
+     "流产",
+     "胎儿畸形",
+     "糖尿病"
+    ],
+    "answer": "ABC",
+    "explain": "正确答案为 A.早产；B.流产；C.胎儿畸形。"
+   },
+   {
+    "type": "multi",
+    "stem": "在食品加工、贮存过程中生熟食品分开主要是为了避免什么物质污染？（）（多 选题）",
+    "options": [
+     "细菌",
+     "寄生虫卵",
+     "病毒",
+     "灰尘",
+     "农药残留物"
+    ],
+    "answer": "AB",
+    "explain": "正确答案为 A.细菌；B.寄生虫卵。"
+   },
+   {
+    "type": "multi",
+    "stem": "二级健康为满意度条件，具体包括",
+    "options": [
+     "通过适当训练，掌握高深知识和技术并且有条件应用这些技术",
+     "自由自在地生活",
+     "日常生活中能享用最新科技成果",
+     "一定的职业和收入，满足经济要求"
+    ],
+    "answer": "BCD",
+    "explain": "正确答案为 B.自由自在地生活；C.日常生活中能享用最新科技成果；D.一定的职业和收入，满足经济要求。"
+   },
+   {
+    "type": "multi",
+    "stem": "在我国目前实施的基本公共卫生服务项目中，哪些是针对全人群开展的服务项目",
+    "options": [
+     "居民健康档案",
+     "健康教育",
+     "预防接种",
+     "传染病及突发公共卫生事件报告及处理",
+     "卫生监督协管服务"
+    ],
+    "answer": "ABDE",
+    "explain": "正确答案为 A.居民健康档案；B.健康教育；D.传染病及突发公共卫生事件报告及处理；E.卫生监督协管服务。"
+   },
+   {
+    "type": "multi",
+    "stem": "超重和肥胖会引起哪些疾病？",
+    "options": [
+     "糖尿病",
+     "高血压",
+     "关节病",
+     "痛风",
+     "胃肠功能紊乱"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.糖尿病；B.高血压；C.关节病；D.痛风。"
+   },
+   {
+    "type": "multi",
+    "stem": "关于婴幼儿喂养，下列哪些说法是对的？",
+    "options": [
+     "配方奶（奶粉）比母乳更有营养",
+     "开始喂母乳越早越好",
+     "孩子出生后 6 个月添加辅食",
+     "辅食应首先添加谷物类的"
+    ],
+    "answer": "BCD",
+    "explain": "正确答案为 B.开始喂母乳越早越好；C.孩子出生后 6 个月添加辅食；D.辅食应首先添加谷物类的。"
+   },
+   {
+    "type": "multi",
+    "stem": "大学生恋爱的心理特点是",
+    "options": [
+     "排他性",
+     "冲动性",
+     "波动性",
+     "幻想性",
+     "理想化"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.排他性；B.冲动性；C.波动性；D.幻想性。"
+   },
+   {
+    "type": "multi",
+    "stem": "三级健康为最高层次的健康，具体包括",
+    "options": [
+     "对有科学预防方法的疾病和灾害，能够采取合理的预防措施",
+     "通过适当训练，掌握高深知识和技术并且有条件应用这些技术",
+     "日常生活中能享用最新科技成果",
+     "能过着为社会作贡献的生活"
+    ],
+    "answer": "BD",
+    "explain": "正确答案为 B.通过适当训练，掌握高深知识和技术并且有条件应用这些技术；D.能过着为社会作贡献的生活。"
+   },
+   {
+    "type": "multi",
+    "stem": "生熟食品分开是指",
+    "options": [
+     "生菜、生鱼、生肉和熟食品的存放要分开",
+     "切生菜和切熟菜的刀板要分开",
+     "盛生菜、生肉的用具和盛熟食品的用具要分开",
+     "切割生熟食品可用一块砧板"
+    ],
+    "answer": "ABC",
+    "explain": "正确答案为 A.生菜、生鱼、生肉和熟食品的存放要分开；B.切生菜和切熟菜的刀板要分开；C.盛生菜、生肉的用具和盛熟食品的用具要分开。"
+   },
+   {
+    "type": "multi",
+    "stem": "治疗结核病应该做到：",
+    "options": [
+     "早发现、早治疗",
+     "全疗程规律服药",
+     "增加营养",
+     "多休息"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.早发现、早治疗；B.全疗程规律服药；C.增加营养；D.多休息。"
+   },
+   {
+    "type": "judge",
+    "stem": "目前我国的艾滋病病毒主要为HIV-1型。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "人群对鼠疫杆菌普遍易感。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "肺鼠疫患者胸部X线表现与病情严重程度极不一致。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "腺鼠疫最为常见。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "我国肺结核的耐药率超过1/4患者。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "任何单位和个人不得以任何理由拒绝卫生行政主管部门指定的专业技术机构到突发公共卫生事件现场进行调查、采样。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "乙类传染病中的某种传染病可以按甲类传染病管理。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "结核杆菌对外界抵抗力较弱",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "疑似和确诊人禽流感患者均应隔离治疗，以综合对症支持治疗为主。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "禽流感夏秋季高发。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "鼠疫确诊的唯一依据是培养获得病原菌。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   }
+  ]
+ },
+ {
+  "id": "mental",
+  "name": "心理健康",
+  "icon": "🧠",
+  "questions": [
+   {
+    "type": "single",
+    "stem": "首次把道德健康列入健康的重要范畴是在哪一年？",
+    "options": [
+     "1948年",
+     "1978年",
+     "1987年",
+     "1989年"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.1989年。"
+   },
+   {
+    "type": "single",
+    "stem": "下列说法错误的有",
+    "options": [
+     "健康是一种状态，而非一个结果",
+     "健康是一个完美的状态",
+     "健康是一个和谐的关系",
+     "健康是一个动态连续的过程"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.健康是一个完美的状态。"
+   },
+   {
+    "type": "single",
+    "stem": "大学生群体进行心理健康测量时需对应大学生的常模标准进行评价，说明心理健康具有什么特点？",
+    "options": [
+     "相对性",
+     "连续性",
+     "动态发展性",
+     "整体协调性"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.相对性。"
+   },
+   {
+    "type": "single",
+    "stem": "考察心理活动能力，需看其内外的关系如何，是由于心理活动具有什么特点？",
+    "options": [
+     "发展性",
+     "持续性",
+     "整体协调性",
+     "相对性"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.整体协调性。"
+   },
+   {
+    "type": "single",
+    "stem": "心理咨询师尊重来访者的宗教信仰、文化，这是属于哪一种态度？",
+    "options": [
+     "积极关注",
+     "倾听和理解",
+     "价值中立",
+     "平等协商"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.价值中立。"
+   },
+   {
+    "type": "single",
+    "stem": "大学生一方面渴望独立，以证明自己已经长大;另一方面在心理上又对父母、朋友存在深深的依赖，是以下哪种心理矛盾的体现",
+    "options": [
+     "主观的我”与“客观的我”之间的矛盾",
+     "“独立的我”与“依赖的我”之间的矛盾",
+     "“理想的我”与“现实的我”之间的矛盾",
+     "“开放的我”与“封闭的我”之间的矛盾"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.“独立的我”与“依赖的我”之间的矛盾。"
+   },
+   {
+    "type": "single",
+    "stem": "“三岁看大，七岁看老”反映了人格的",
+    "options": [
+     "独特定",
+     "稳定性",
+     "整体性",
+     "社会性"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.稳定性。"
+   },
+   {
+    "type": "single",
+    "stem": "发现“条件性反射作用”的实验是下列实验",
+    "options": [
+     "巴普洛夫实验",
+     "波比娃娃实验",
+     "期望实验",
+     "割裂脑实验"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.巴普洛夫实验。"
+   },
+   {
+    "type": "single",
+    "stem": "学到知识后的喜悦感和满足感属于",
+    "options": [
+     "理智感",
+     "美感",
+     "道德感",
+     "是非感"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.理智感。"
+   },
+   {
+    "type": "single",
+    "stem": "强烈而持续时间短促的情绪状态是",
+    "options": [
+     "心境",
+     "激情",
+     "应激",
+     "心情"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.激情。"
+   },
+   {
+    "type": "single",
+    "stem": "具有感染性的，比较平稳而相对持久的情绪状态是",
+    "options": [
+     "热情",
+     "心境",
+     "激情",
+     "应激"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.心境。"
+   },
+   {
+    "type": "single",
+    "stem": "古语“漫卷诗书喜欲狂”、“怒发冲冠”、“哀民生之多艰”、“风生鹤唳，草木皆兵”分别表达了哪些情绪",
+    "options": [
+     "喜、怒、哀、惧",
+     "喜、惧、怒、哀",
+     "喜、哀、怒、惧",
+     "喜、惧、哀、怒"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.喜、怒、哀、惧。"
+   },
+   {
+    "type": "single",
+    "stem": "“笑一笑，十年少；愁一愁，白了头。”这句谚语告诉我们",
+    "options": [
+     "情绪对人有积极影响",
+     "情绪对人有消极影响",
+     "情绪对人既有积极影响，又有消极影响",
+     "情绪随时可以发生变化"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.情绪对人既有积极影响，又有消极影响。"
+   },
+   {
+    "type": "single",
+    "stem": "产生情绪与情感的基础是",
+    "options": [
+     "个性心理特征",
+     "认识过程",
+     "意志过程",
+     "个性心理倾向性"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.认识过程。"
+   },
+   {
+    "type": "single",
+    "stem": "由于目的和愿望不能达到或目标一再受到阻碍逐渐积累而成的情绪体验是什么？",
+    "options": [
+     "快乐",
+     "悲哀",
+     "恐惧",
+     "愤怒"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.愤怒。"
+   },
+   {
+    "type": "single",
+    "stem": "我们在与熟悉的人交往时，（）对我们的人际交往产生比较明显的作用。",
+    "options": [
+     "晕轮效应",
+     "近因效应",
+     "刻板效应",
+     "首因效应"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.近因效应。"
+   },
+   {
+    "type": "single",
+    "stem": "由局部信息形成了整体印象，这是由于（ ）产生的认知偏差",
+    "options": [
+     "刻板效应",
+     "投射效应",
+     "首因效应",
+     "晕轮效应"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.晕轮效应。"
+   },
+   {
+    "type": "single",
+    "stem": "在交往过程中，亲密距离是多远？",
+    "options": [
+     "2--3.7米之间",
+     "15厘米之内",
+     "1米左右",
+     "44厘米--122厘米之内"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.15厘米之内。"
+   },
+   {
+    "type": "single",
+    "stem": "男性在与人沟通时倾向采用有逻辑顺序的沟通模式。我们把它称为",
+    "options": [
+     "表达性表达",
+     "传输性表达",
+     "工具性表达",
+     "具象化表达"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.工具性表达。"
+   },
+   {
+    "type": "single",
+    "stem": "哪种依恋类型的儿童在成年后能够健康的处理自己的情感关系",
+    "options": [
+     "回避型依恋",
+     "矛盾型依恋",
+     "安全型依恋",
+     "混乱型依恋"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.安全型依恋。"
+   },
+   {
+    "type": "single",
+    "stem": "许多同学感觉自己身边缺少真情，感到孤单，于是就通过网络与人进行交友聊天，这说明同学是遇到了",
+    "options": [
+     "人际交往挫折",
+     "情感挫折",
+     "人生发展挫折",
+     "学业挫折"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.人际交往挫折。"
+   },
+   {
+    "type": "single",
+    "stem": "在心理咨询的各种形式中，最主要最有效的是",
+    "options": [
+     "电话咨询",
+     "面对面咨询",
+     "专题咨询",
+     "互联网咨询"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.面对面咨询。"
+   },
+   {
+    "type": "single",
+    "stem": "以下哪个阶段是自我意识达到成熟的阶段",
+    "options": [
+     "社会自我发展",
+     "心理自我发展",
+     "自我同一性形成",
+     "生理自我发展"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.自我同一性形成。"
+   },
+   {
+    "type": "single",
+    "stem": "大学生群体进行心理健康测量时需对应大学生的常模标准进行评价，说明心理健康具有什么特点？",
+    "options": [
+     "相对性",
+     "连续性",
+     "动态发展性",
+     "整体协调性"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.相对性。"
+   },
+   {
+    "type": "single",
+    "stem": "考察心理活动能力，需看其内外的关系如何，是由于心理活动具有什么特点？",
+    "options": [
+     "发展性",
+     "持续性",
+     "整体协调性",
+     "相对性"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.整体协调性。"
+   },
+   {
+    "type": "single",
+    "stem": "大学生网络心理需求非积极的有",
+    "options": [
+     "逃避心理需求",
+     "追求开放性与求知求新",
+     "满足自我实现的欲望",
+     "满足归属感的需求"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.逃避心理需求。"
+   },
+   {
+    "type": "single",
+    "stem": "广义的心理健康是指个体的心理系统及其机能处于一种持续的积极发展的心理状态，在这种状态下主体能作出良好的适应，能充分发挥身心潜能，而不仅仅是没有",
+    "options": [
+     "疼痛",
+     "情绪",
+     "生理症状",
+     "心理疾病"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.心理疾病。"
+   },
+   {
+    "type": "single",
+    "stem": "大一新生面临最大的问题是",
+    "options": [
+     "情感问题",
+     "适应问题",
+     "学业问题",
+     "人际问题"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.适应问题。"
+   },
+   {
+    "type": "single",
+    "stem": "（ ）是造成大学生休学、退学的主要原因。",
+    "options": [
+     "生活适应",
+     "学习负担",
+     "心理问题",
+     "身体问题"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.心理问题。"
+   },
+   {
+    "type": "single",
+    "stem": "健康观念的发展经历了神灵疾病观、自然哲学疾病观和( )三个阶段。",
+    "options": [
+     "心理因素决定观",
+     "灵性疗愈观",
+     "自认科学疾病观",
+     "身心一体健康观"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.自认科学疾病观。"
+   },
+   {
+    "type": "single",
+    "stem": "世纪成为人才的首要条件是",
+    "options": [
+     "身体健康",
+     "心理健康",
+     "社会适应良好",
+     "人际关系良好"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.心理健康。"
+   },
+   {
+    "type": "single",
+    "stem": "心理学是",
+    "options": [
+     "社会科学",
+     "自然科学",
+     "既不是社会科学也不是自然科学",
+     "自然科学和社会科学相结合的中间学科或边缘学科"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.自然科学和社会科学相结合的中间学科或边缘学科。"
+   },
+   {
+    "type": "single",
+    "stem": "自杀作为心理障碍最极端的后果，常出现在以下哪一种精神疾病中",
+    "options": [
+     "厌食症",
+     "强迫症",
+     "抑郁症",
+     "贪食症"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.抑郁症。"
+   },
+   {
+    "type": "single",
+    "stem": "以下哪种症状属于思维障碍",
+    "options": [
+     "错觉",
+     "虚构",
+     "注意力增强",
+     "妄想"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.妄想。"
+   },
+   {
+    "type": "single",
+    "stem": "向别人讲心里话，坦率地表白自己称为",
+    "options": [
+     "自我呈现",
+     "自我包装",
+     "自我暴露",
+     "自我推销"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.自我暴露。"
+   },
+   {
+    "type": "single",
+    "stem": "大学生常见的心理疾病不包括",
+    "options": [
+     "焦虑症",
+     "抑郁症",
+     "疑病症",
+     "精神分裂症"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.精神分裂症。"
+   },
+   {
+    "type": "single",
+    "stem": "最能体现和反映人的心理调节能力和心理健康状况的是",
+    "options": [
+     "环境适应",
+     "自我评价",
+     "人际交往状况",
+     "情绪健康"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.人际交往状况。"
+   },
+   {
+    "type": "single",
+    "stem": "心理咨询的场所应该在",
+    "options": [
+     "咨询员家中",
+     "双方商定的茶馆",
+     "咨询室里",
+     "来咨询者家中"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.咨询室里。"
+   },
+   {
+    "type": "single",
+    "stem": "健康的心理防御方法是",
+    "options": [
+     "投射",
+     "补偿",
+     "反向",
+     "幽默"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.幽默。"
+   },
+   {
+    "type": "single",
+    "stem": "言语交往，首先要学会",
+    "options": [
+     "表达",
+     "倾听",
+     "沟通",
+     "尊重"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.倾听。"
+   },
+   {
+    "type": "single",
+    "stem": "下列哪种属于角色扮演法",
+    "options": [
+     "主题班会",
+     "娱乐法",
+     "哑剧表演",
+     "游戏法答案"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.哑剧表演。"
+   },
+   {
+    "type": "single",
+    "stem": "（ ）是人际交往的第一原则",
+    "options": [
+     "平等原则",
+     "尊重原则",
+     "诚信原则",
+     "互利原则"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.平等原则。"
+   },
+   {
+    "type": "single",
+    "stem": "学校增进心理健康的主要途径和方式",
+    "options": [
+     "心理健康教育",
+     "大规模问卷调查",
+     "心理咨询",
+     "心理治疗"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.心理健康教育。"
+   },
+   {
+    "type": "single",
+    "stem": "易受外界影响而出现情绪波动，或极度高兴或极度伤心，这一情绪表现称为",
+    "options": [
+     "焦虑",
+     "恐惧",
+     "情感脆弱",
+     "情绪低落"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.情感脆弱。"
+   },
+   {
+    "type": "single",
+    "stem": "在下列因素中，对人际交往影响最大的是",
+    "options": [
+     "兴趣",
+     "性格",
+     "知识水平",
+     "价值观念"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.价值观念。"
+   },
+   {
+    "type": "single",
+    "stem": "心理学研究除了一般观察法，调查法，实验法外，还要运用",
+    "options": [
+     "个案法",
+     "模仿法",
+     "无条件反射法",
+     "拟人法"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.个案法。"
+   },
+   {
+    "type": "single",
+    "stem": "当你身边大多数人选择某一种东西，你会不自觉做出相同选择，这种心理现象称为",
+    "options": [
+     "模仿",
+     "从众",
+     "服从",
+     "社会吸引"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.从众。"
+   },
+   {
+    "type": "single",
+    "stem": "“砍头不要紧，只要主义真。杀了我一个，还有后来人”这首诗句所表现出来的高尚情操是",
+    "options": [
+     "美感",
+     "理智感",
+     "激情",
+     "道德感"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.道德感。"
+   },
+   {
+    "type": "single",
+    "stem": "下列哪一种治疗强调角色扮演",
+    "options": [
+     "心理剧",
+     "意识训练",
+     "家庭治疗",
+     "交朋友"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.心理剧。"
+   },
+   {
+    "type": "single",
+    "stem": "如果一个人的人格和他扮演的角色不一致，这属于（ ）问题",
+    "options": [
+     "角色期待",
+     "角色冲突",
+     "角色矛盾",
+     "角色认知"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.角色冲突。"
+   },
+   {
+    "type": "single",
+    "stem": "先入为主是强调（ ）的作用",
+    "options": [
+     "第一印象",
+     "自利偏差",
+     "主观性",
+     "近因效应"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.第一印象。"
+   },
+   {
+    "type": "single",
+    "stem": "（ ）是决定个体行为的基本特征，是人格的有效组成元素",
+    "options": [
+     "性格",
+     "气质",
+     "特质",
+     "智力"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.特质。"
+   },
+   {
+    "type": "single",
+    "stem": "利他主义表现为",
+    "options": [
+     "人不为我，我不为人",
+     "人为财死",
+     "辛苦我一个，幸福千万家D逃避责任"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.辛苦我一个，幸福千万家D逃避责任。"
+   },
+   {
+    "type": "single",
+    "stem": "大学生心理健康日是",
+    "options": [
+     "5.25",
+     "5.24",
+     "6.24",
+     "6.25"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.5.25。"
+   },
+   {
+    "type": "single",
+    "stem": "对心理发展起主导作用的是",
+    "options": [
+     "学校教育",
+     "遗传",
+     "社会",
+     "实践活动"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.学校教育。"
+   },
+   {
+    "type": "single",
+    "stem": "心理咨询的基本原则是",
+    "options": [
+     "替来访者做决定",
+     "有条件的尊重来访者",
+     "为来访者保密",
+     "对来访者进行道德评判"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.为来访者保密。"
+   },
+   {
+    "type": "single",
+    "stem": "团体咨询最适合的对象",
+    "options": [
+     "人际适应不良者",
+     "情绪困扰者",
+     "人格障碍者"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.情绪困扰者。"
+   },
+   {
+    "type": "single",
+    "stem": "人们遇到不良情绪时，正确的处理方式为",
+    "options": [
+     "喝酒",
+     "吃大量东西",
+     "压抑负面情绪",
+     "和朋友倾诉"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.和朋友倾诉。"
+   },
+   {
+    "type": "single",
+    "stem": "儿童最早建立的人际关系是",
+    "options": [
+     "朋友关系",
+     "社会关系",
+     "亲子关系",
+     "层次关系"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.亲子关系。"
+   },
+   {
+    "type": "single",
+    "stem": "一切条件反射的基础是？",
+    "options": [
+     "简单反射",
+     "复杂反射",
+     "一般反射",
+     "无条件反射"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.无条件反射。"
+   },
+   {
+    "type": "single",
+    "stem": "自我接纳简言之就是能欣然接受现实自我的一种态度，自我接纳的大前提就是有效的？",
+    "options": [
+     "自我安慰",
+     "自我觉察",
+     "放松训练",
+     "享受生活"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.自我觉察。"
+   },
+   {
+    "type": "single",
+    "stem": "对心理咨询，正确说法是？",
+    "options": [
+     "问题—个人探索阶段为第一阶段",
+     "对来访者的个人资料并非在任何情况下都一定要保密",
+     "咨询师应向患者说明实际情况，以表真诚",
+     "总结是指咨询师把求助者的言语和非言语行为包括情感综合整理后，以反问的方式再对求助者表达出来"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.对来访者的个人资料并非在任何情况下都一定要保密。"
+   },
+   {
+    "type": "single",
+    "stem": "行为疗法不包括？",
+    "options": [
+     "思考停止法",
+     "想象厌恶疗法",
+     "系统脱敏法",
+     "强化法"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.思考停止法。"
+   },
+   {
+    "type": "single",
+    "stem": "心理咨询过程中自我暴露与自我变化的抵抗被称为？",
+    "options": [
+     "抵御",
+     "触动",
+     "阻抗",
+     "退却"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.阻抗。"
+   },
+   {
+    "type": "single",
+    "stem": "咨询师指出求助者身上存在的矛盾的过程称为？",
+    "options": [
+     "面质",
+     "解析",
+     "开导",
+     "建议"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.面质。"
+   },
+   {
+    "type": "single",
+    "stem": "以下哪个问题不属于开放式询问？",
+    "options": [
+     "有这样的症状几年了？",
+     "这属于心理疾病吗？",
+     "还有哪些想说的？",
+     "桌上的东西是什么？"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.这属于心理疾病吗？。"
+   },
+   {
+    "type": "single",
+    "stem": "根据咨询的内容，一般将心理咨询分为？",
+    "options": [
+     "门诊咨询、电话咨询和互联网咨询",
+     "心理检查与心理治疗",
+     "个体咨询与团体咨询",
+     "发展咨询与健康咨询"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.发展咨询与健康咨询。"
+   },
+   {
+    "type": "single",
+    "stem": "心理咨询的重点是",
+    "options": [
+     "恢复心理平衡",
+     "提高对环境的适应能力",
+     "治疗心理疾病",
+     "预防心理问题"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.预防心理问题。"
+   },
+   {
+    "type": "single",
+    "stem": "心理学认为，当认知和情感不一致时，人一般将会？",
+    "options": [
+     "依认知决定自身的行为",
+     "随机决定自身的行为",
+     "依情感决定自身的行为",
+     "回避该情况"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.依情感决定自身的行为。"
+   },
+   {
+    "type": "multi",
+    "stem": "下列哪些是心理健康的表现",
+    "options": [
+     "认知正常",
+     "情绪适度",
+     "足够自我满足",
+     "人格统一"
+    ],
+    "answer": "ABD",
+    "explain": "正确答案为 A.认知正常；B.情绪适度；D.人格统一。"
+   },
+   {
+    "type": "multi",
+    "stem": "在青年中期，我们的重要发展任务有",
+    "options": [
+     "进行自我探索",
+     "建立亲密关系",
+     "职业规划",
+     "吸收专业知识"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.进行自我探索；B.建立亲密关系；C.职业规划；D.吸收专业知识。"
+   },
+   {
+    "type": "multi",
+    "stem": "培养健康的方式有",
+    "options": [
+     "学习科学知识",
+     "培养健康的生活方式",
+     "建立自己的支持系统",
+     "擅于求助"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.学习科学知识；B.培养健康的生活方式；C.建立自己的支持系统；D.擅于求助。"
+   },
+   {
+    "type": "multi",
+    "stem": "下列属于泛化现象的是",
+    "options": [
+     "杞人忧天",
+     "屈打成招",
+     "一朝被蛇咬，十年怕井绳",
+     "杯弓车影"
+    ],
+    "answer": "ACD",
+    "explain": "正确答案为 A.杞人忧天；C.一朝被蛇咬，十年怕井绳；D.杯弓车影。"
+   },
+   {
+    "type": "multi",
+    "stem": "躁狂发作的典型表现是",
+    "options": [
+     "情绪高涨",
+     "易激惹",
+     "情绪低落",
+     "思维缓慢"
+    ],
+    "answer": "AB",
+    "explain": "正确答案为 A.情绪高涨；B.易激惹。"
+   },
+   {
+    "type": "multi",
+    "stem": "如何完善大学生的自我意识，我们可以尝试",
+    "options": [
+     "不断地自我反思",
+     "客观地认识自我",
+     "追求完美自我",
+     "积极地悦纳自我"
+    ],
+    "answer": "BD",
+    "explain": "正确答案为 B.客观地认识自我；D.积极地悦纳自我。"
+   },
+   {
+    "type": "multi",
+    "stem": "下列属于心理正常范围的是",
+    "options": [
+     "心理健康",
+     "心理困惑",
+     "心理障碍",
+     "精神病性障碍"
+    ],
+    "answer": "AB",
+    "explain": "正确答案为 A.心理健康；B.心理困惑。"
+   },
+   {
+    "type": "multi",
+    "stem": "下列属于异常心理的是",
+    "options": [
+     "离奇怪异的言谈、思想和行为",
+     "过度的情绪体验和表现",
+     "自身社会功能不完整",
+     "影响他人的正常生活"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.离奇怪异的言谈、思想和行为；B.过度的情绪体验和表现；C.自身社会功能不完整；D.影响他人的正常生活。"
+   },
+   {
+    "type": "multi",
+    "stem": "心理学范畴内，区分常态心理与异常心理的三个原则分别是",
+    "options": [
+     "主观世界与客观世界的统一性原则",
+     "心理活动的内在协调性原则",
+     "人格的相对稳定性原则",
+     "生活自理原则"
+    ],
+    "answer": "ABC",
+    "explain": "正确答案为 A.主观世界与客观世界的统一性原则；B.心理活动的内在协调性原则；C.人格的相对稳定性原则。"
+   },
+   {
+    "type": "multi",
+    "stem": "下列符合心理困惑特征的是",
+    "options": [
+     "由现实因素，如适应问题、应激问题、人际关系等问题引发",
+     "持续时间较短，一般不超过2个月",
+     "社会功能虽然受到影响，但没有被严重破坏",
+     "情绪状态受到一定的影响，但能在理智控制范围之内"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.由现实因素，如适应问题、应激问题、人际关系等问题引发；B.持续时间较短，一般不超过2个月；C.社会功能虽然受到影响，但没有被严重破坏；D.情绪状态受到一定的影响，但能在理智控制范围之内。"
+   },
+   {
+    "type": "multi",
+    "stem": "以下属于心理咨询的原则的是",
+    "options": [
+     "保密性原则",
+     "自愿性原则",
+     "非指导原则",
+     "时间限制原则"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.保密性原则；B.自愿性原则；C.非指导原则；D.时间限制原则。"
+   },
+   {
+    "type": "multi",
+    "stem": "人格指的是人们在日常生活中表现出来的相对稳定的个性心理特点和个性心理倾向的总和，包括气质、性格、能力、需要、动机、兴趣、信念和价值观等。它具有（）特征。",
+    "options": [
+     "独特定",
+     "稳定性",
+     "整体性",
+     "社会性"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.独特定；B.稳定性；C.整体性；D.社会性。"
+   },
+   {
+    "type": "multi",
+    "stem": "理智感是一种（ ）的主观体验",
+    "options": [
+     "与冲突对立",
+     "智力活动过程",
+     "认识与评价事物时产生",
+     "冷静"
+    ],
+    "answer": "BC",
+    "explain": "正确答案为 B.智力活动过程；C.认识与评价事物时产生。"
+   },
+   {
+    "type": "multi",
+    "stem": "下列说法正确的有",
+    "options": [
+     "人们在交流的过程中有时会故意掩饰自己真实的情感",
+     "社交的过程中对方的眼神会影响信息的传递",
+     "个体肢体语言处于开放的状态时沟通更有效",
+     "有意义的自我表露在10分钟以上"
+    ],
+    "answer": "ABC",
+    "explain": "正确答案为 A.人们在交流的过程中有时会故意掩饰自己真实的情感；B.社交的过程中对方的眼神会影响信息的传递；C.个体肢体语言处于开放的状态时沟通更有效。"
+   },
+   {
+    "type": "multi",
+    "stem": "根据萨提亚的理论，人在沟通的时候，或许会利用几种不同的模式来应对沟通，分别是",
+    "options": [
+     "一致性沟通",
+     "打岔型沟通",
+     "讨好型沟通",
+     "非理智型沟通"
+    ],
+    "answer": "ABC",
+    "explain": "正确答案为 A.一致性沟通；B.打岔型沟通；C.讨好型沟通。"
+   },
+   {
+    "type": "multi",
+    "stem": "下列属于危险性行为因素的是",
+    "options": [
+     "在过大压力下生活",
+     "吸烟",
+     "暴力",
+     "跑步"
+    ],
+    "answer": "ABC",
+    "explain": "正确答案为 A.在过大压力下生活；B.吸烟；C.暴力。"
+   },
+   {
+    "type": "multi",
+    "stem": "你认为以下哪种情况属于心理紧张的征兆？",
+    "options": [
+     "食欲过盛",
+     "颈背肌肉紧张",
+     "学习力不从心",
+     "注意力难以集中"
+    ],
+    "answer": "ABD",
+    "explain": "正确答案为 A.食欲过盛；B.颈背肌肉紧张；D.注意力难以集中。"
+   },
+   {
+    "type": "multi",
+    "stem": "大学生应当注重全面发展， 提高白身素质。 大学生的素质包括",
+    "options": [
+     "思想道德素质",
+     "文化素质",
+     "专业素质",
+     "身体心理素质"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.思想道德素质；B.文化素质；C.专业素质；D.身体心理素质。"
+   },
+   {
+    "type": "multi",
+    "stem": "根据世界组织最新定义，健康包括",
+    "options": [
+     "身体健康",
+     "生理健康",
+     "心理健康",
+     "社会健康"
+    ],
+    "answer": "AC",
+    "explain": "正确答案为 A.身体健康；C.心理健康。"
+   },
+   {
+    "type": "multi",
+    "stem": "大学生增进心理健康的途径和方法有",
+    "options": [
+     "学习心理卫生知识",
+     "养成良好的生活习惯",
+     "排解疏泄不良情绪",
+     "一切以自我为中心"
+    ],
+    "answer": "ABC",
+    "explain": "正确答案为 A.学习心理卫生知识；B.养成良好的生活习惯；C.排解疏泄不良情绪。"
+   },
+   {
+    "type": "multi",
+    "stem": "个别咨询的主要形式包括",
+    "options": [
+     "门诊咨询",
+     "访问咨询",
+     "广播咨询",
+     "电话咨询"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.门诊咨询；B.访问咨询；C.广播咨询；D.电话咨询。"
+   },
+   {
+    "type": "multi",
+    "stem": "进行自我心理保健的基本要求包括",
+    "options": [
+     "自我意识良好",
+     "社会功能良好",
+     "社会支持良好",
+     "价值观合理"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.自我意识良好；B.社会功能良好；C.社会支持良好；D.价值观合理。"
+   },
+   {
+    "type": "multi",
+    "stem": "严重心理问题属于",
+    "options": [
+     "心理正常",
+     "心理不正常",
+     "心理健康",
+     "心理不健康"
+    ],
+    "answer": "AD",
+    "explain": "正确答案为 A.心理正常；D.心理不健康。"
+   },
+   {
+    "type": "multi",
+    "stem": "某人在情感方面受了极大的委屈，意图发泄心中的不快，合适的方法有",
+    "options": [
+     "向好朋友倾讲",
+     "大哭一场",
+     "砸东西",
+     "做高强度的运动"
+    ],
+    "answer": "ABD",
+    "explain": "正确答案为 A.向好朋友倾讲；B.大哭一场；D.做高强度的运动。"
+   },
+   {
+    "type": "multi",
+    "stem": "影响人格形成与发展的因素主要有",
+    "options": [
+     "遗传因素",
+     "社会文化因素",
+     "家庭环境因素",
+     "早期童年经验"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.遗传因素；B.社会文化因素；C.家庭环境因素；D.早期童年经验。"
+   },
+   {
+    "type": "multi",
+    "stem": "下列哪些特征属于神经衰弱者的表现",
+    "options": [
+     "容易疲劳",
+     "自我压迫",
+     "睡眠障碍",
+     "缺乏生活兴趣"
+    ],
+    "answer": "ABC",
+    "explain": "正确答案为 A.容易疲劳；B.自我压迫；C.睡眠障碍。"
+   },
+   {
+    "type": "multi",
+    "stem": "青春期学生的心理特点有",
+    "options": [
+     "处于心理断乳期",
+     "仍具有儿童期的特点",
+     "开始出现许多成人需求D成熟，易沟通"
+    ],
+    "answer": "ABC",
+    "explain": "正确答案为 A.处于心理断乳期；B.仍具有儿童期的特点；C.开始出现许多成人需求D成熟，易沟通。"
+   },
+   {
+    "type": "multi",
+    "stem": "根据中学生青春期特点采取的教育引导措施有",
+    "options": [
+     "由政府解决",
+     "理解学生青春期带来的躁动不安，增加疏导",
+     "顺其自然",
+     "协助社会增加对青春期青少年的理解与关爱"
+    ],
+    "answer": "BD",
+    "explain": "正确答案为 B.理解学生青春期带来的躁动不安，增加疏导；D.协助社会增加对青春期青少年的理解与关爱。"
+   },
+   {
+    "type": "multi",
+    "stem": "（ ）是在减肥过程中常常出现的不良心理反应",
+    "options": [
+     "焦虑",
+     "抑郁",
+     "亢奋",
+     "急躁"
+    ],
+    "answer": "AB",
+    "explain": "正确答案为 A.焦虑；B.抑郁。"
+   },
+   {
+    "type": "multi",
+    "stem": "咨询中恰当地表达尊重应该做到",
+    "options": [
+     "完整接纳",
+     "一视同仁",
+     "爱憎分明",
+     "充满好奇"
+    ],
+    "answer": "AB",
+    "explain": "正确答案为 A.完整接纳；B.一视同仁。"
+   },
+   {
+    "type": "multi",
+    "stem": "关于考试焦虑，下列说法正确的是？",
+    "options": [
+     "适度的焦虑有利于考试",
+     "高度的焦虑只有同高度的能力相结合才能促进学习",
+     "没有焦虑十分有利于考试水平的发挥",
+     "使用生理调节、注意转移等可以缓解考试焦虑"
+    ],
+    "answer": "ABD",
+    "explain": "正确答案为 A.适度的焦虑有利于考试；B.高度的焦虑只有同高度的能力相结合才能促进学习；D.使用生理调节、注意转移等可以缓解考试焦虑。"
+   },
+   {
+    "type": "multi",
+    "stem": "考试焦虑的具体表现有？",
+    "options": [
+     "身体上表现为头痛、食欲下降、睡眠不好等",
+     "行为上表现为坐立不安,手足无措",
+     "情绪上表现出担忧、焦虑、烦躁不安",
+     "认知上表现为注意力不集中,记忆力下降, 思维僵化等"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.身体上表现为头痛、食欲下降、睡眠不好等；B.行为上表现为坐立不安,手足无措；C.情绪上表现出担忧、焦虑、烦躁不安；D.认知上表现为注意力不集中,记忆力下降, 思维僵化等。"
+   },
+   {
+    "type": "multi",
+    "stem": "以下关于情绪的叙述，正确的是？",
+    "options": [
+     "人类的情绪都可后天习得",
+     "情绪具有两极性",
+     "体验是情绪的基本特点",
+     "情绪和认知没有关系"
+    ],
+    "answer": "ABC",
+    "explain": "正确答案为 A.人类的情绪都可后天习得；B.情绪具有两极性；C.体验是情绪的基本特点。"
+   },
+   {
+    "type": "multi",
+    "stem": "情绪的特点是？",
+    "options": [
+     "具有不稳定性",
+     "具有两极性",
+     "具有明显的外部表现",
+     "具有比情感更强的强度"
+    ],
+    "answer": "ABC",
+    "explain": "正确答案为 A.具有不稳定性；B.具有两极性；C.具有明显的外部表现。"
+   },
+   {
+    "type": "multi",
+    "stem": "人际吸引的两大心理机制是？",
+    "options": [
+     "感情相悦",
+     "社会地位平等",
+     "性别一致",
+     "价值观相似"
+    ],
+    "answer": "AD",
+    "explain": "正确答案为 A.感情相悦；D.价值观相似。"
+   },
+   {
+    "type": "multi",
+    "stem": "人际交往的距离可分为哪几种？",
+    "options": [
+     "公共距离",
+     "个人距离",
+     "亲密距离",
+     "社交距离"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.公共距离；B.个人距离；C.亲密距离；D.社交距离。"
+   },
+   {
+    "type": "multi",
+    "stem": "在人际交往中要做到有效的倾听应注意哪些问题？",
+    "options": [
+     "真诚关注",
+     "只听不说",
+     "切勿多话",
+     "话要听完全"
+    ],
+    "answer": "ACD",
+    "explain": "正确答案为 A.真诚关注；C.切勿多话；D.话要听完全。"
+   },
+   {
+    "type": "multi",
+    "stem": "人的生命应包含？",
+    "options": [
+     "不断自我更新、繁殖后代以及对外界产生反应",
+     "人的生命与生存环境之间进行物质的和价值意义的交换",
+     "生物性，即主体是“人”，生命是人内在的一种系统",
+     "人的生命存在于实践活动中"
+    ],
+    "answer": "BCD",
+    "explain": "正确答案为 B.人的生命与生存环境之间进行物质的和价值意义的交换；C.生物性，即主体是“人”，生命是人内在的一种系统；D.人的生命存在于实践活动中。"
+   },
+   {
+    "type": "multi",
+    "stem": "心理学上的生命不是？",
+    "options": [
+     "由许多相互关联的有机反应的开放系统所组成的",
+     "蛋白质和核酸的复合体系存在方式",
+     "意识到的自我，从婴儿期开始缓慢发展。",
+     "作为生物的本质属性而抽象出来的一个概念"
+    ],
+    "answer": "ABD",
+    "explain": "正确答案为 A.由许多相互关联的有机反应的开放系统所组成的；B.蛋白质和核酸的复合体系存在方式；D.作为生物的本质属性而抽象出来的一个概念。"
+   },
+   {
+    "type": "multi",
+    "stem": "大学生心理危机干预的两大类技术分别是？",
+    "options": [
+     "自我支持技术",
+     "行为干预",
+     "认知干预",
+     "专业协助技术"
+    ],
+    "answer": "AD",
+    "explain": "正确答案为 A.自我支持技术；D.专业协助技术。"
+   },
+   {
+    "type": "judge",
+    "stem": "并不是没有压力才是最好的，而是在适度的压力中，工作表现才是最佳的。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "面部表情比姿态表情更直接反映恐惧感。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "情绪可能直接导致疾病的发生",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "头、手和脚是表达情绪的主要身体部位。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "如果你在一个充满了暴力的原生家庭里成长，未来你一定会用暴力对待你的孩子",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "心理健康状态是静止的，固定不变的。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "判断一个人的心理健康，不能简单地根据一时一事下结论。一个人偶尔出现的一些不健康的心理和行为，并非意味着这人就一定有心理疾病，",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "心理不健康与心理健康并非泾渭分明的对立的两极，而是一个连续的状态。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "去学校心理咨询中心咨询的人，都是有心理疾病的人。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "心理压力总是有害的。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "生命教育的目的是帮助人减轻死亡焦虑。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "危机事件发生时，被影响群体的自我照顾也很重要，合适做法是努力使自己保持积极乐观。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "投射测验效度不高，不同心理学家对于结果的评分的客观性不高。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "广义的人格等同于个性特点，是非常稳定的和独特的认知、情感与行为模式。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "特质理论认为人格不是连续的，所以是可以测量的，测量的单位就是特质。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "外倾性描述了一个人开放的认知风格，他们愿意接受新观点、新的人际关系和新的环境，这是与创造力高度相关的特质。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "人格的主要特性有独特性、稳定性、整体性、功能性。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "中国传统文化中，“天人合一”符合心理健康的标准。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "建议性是心理咨询的特点。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "自我关爱指的是一种能够宽容自己，接纳自己，理解自己的过失和苦难，同时也能努力使自己变得更完美的能力。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "患抑郁症的人常常把失败人为夸大，把它看成是长久不变的，不可逆转的，并认为会扩散到生活的其它方面。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "某人患了抑郁症，他对生活很悲观，他认为他所预设的前提和他的推理都是合理的，正确的。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "A总是样认为：“我现在是，过去是，将来也总是没有希望的；我一直是个失败者，我没有做好过一件事；我周围的世界充满了荆棘和艰难，几乎没有一丝成功的希望。”我们可以推断A有可能患有抑郁症。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "B总是这样认为：“我害怕见到的东西必定是危险的；当我害怕的东西出现时，我多半得吓垮了；我无法摆脱对某种事物的恐惧感。”我们可以推断B可能患有焦虑症。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "B总是这样认为：“我害怕见到的东西必定是危险的；当我害怕的东西出现时，我多半得吓垮了；我元法摆脱对某种事物的恐惧感。”我们可以推断B可能患有恐怖症。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "C总是这样认为：“我必须永远诚实，有良心；我必须万事留心；我不能容忍脏、乱、差、无秩序和不讲卫生。”我们可以推断C可能患有焦虑症。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "C总是这样认为：“我必须永远诚实，有良心；我必须万事留心；我不能容忍脏、乱、差、无秩序和不讲卫生。”我们可以推断C可能患有强迫症。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "“独立感”对大学生来说非常重要，他们希望自立、自冶；它是一种积极心理，因此独立感越强越好。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "一个人自信心过强，则有可能变得自骄自满、狂妄自大或从事力不能及的工作，从而影响自身发展。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "大学生的好胜心是一种可贵的品质，而且当今社会竞争日趋激烈，因此好胜心越强越好，以更好的适应当今社会。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "自负的人是由于认识歪曲所形成的对自我价值过度评价，因此避免自负须纠正认识歪曲，客观评价自己和他人。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "以个人利益为半径画圆，想问题和做事情都从“我”字出发，说明此人自我中心倾向较强。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "情商高的大学生往往乐于行动，有兴趣于学习、工作和活动，愿意与人交往，而且交往时态度和蔼、亲切。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "对学习漠然置之，听课昏昏欲睡，对成绩好坏满不在乎，对集体漠不关心，对同学冷漠无情，对环境无动于衷，这是一种超然的状态，不是存在心理问题。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "D这段时间总是感觉到无缘无故的担心，无力而且容易疲劳。D感觉这很像焦虑的症状，于是D判断自己得了焦虑症。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "男女同学的交往，有助于大学生学会如何与异性交往，加深对另一半的了解，从而为今后成功地进入社会打下良好的基础。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "大学生恋爱在选择对方时对自己的感情缺乏审慎的思考，一有好感就采取行动。这属于恋爱中的自主性而不是冲动性。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "生活有些人总是感到无聊，空虚、幻想、被动，感觉不到自我存在的意义与人生的价值，其核心是没有确立合适的人生目标。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "交往动机是指人们愿意与其他人进行交往建立友谊的需要，因此，交往动机越强人际关系越好。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "A疑心病较重，乃至形成惯性思维，只要有点不对劲就怀疑自己患了某种病，但他的生活却能照常进行，因此A没有心理问题。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   }
+  ]
+ },
+ {
+  "id": "drug",
+  "name": "禁毒知识",
+  "icon": "🚭",
+  "questions": [
+   {
+    "type": "judge",
+    "stem": "“笑气”（一氧化二氮）在医疗上用作麻醉剂，在食品工业用作奶油的发泡剂，因此个人娱乐性吸食是完全合法的。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "吸食合成毒品（如冰毒、摇头丸）主要损害的是人的肝脏和肾脏，对大脑的损害是可逆的。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "“邮票毒品”LSD（麦角酸二乙酰胺）是一种强烈的中枢神经抑制剂。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "咖啡因和尼古丁也是成瘾性物质，因此它们和海洛因、可卡因一样，属于毒品的范畴。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "吸毒后驾驶机动车（“毒驾”）的危害性与酒后驾驶相当。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "社区戒毒、强制隔离戒毒和社区康复是中国法律规定的戒毒措施和流程。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "single",
+    "stem": "以下哪种毒品是从古柯叶中提取的生物碱？",
+    "options": [
+     "海洛因",
+     "可卡因",
+     "冰毒",
+     "摇头丸"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.可卡因。"
+   },
+   {
+    "type": "single",
+    "stem": "吸食下列哪种毒品最容易产生“啃脸”、“丧尸”等极端暴力行为？",
+    "options": [
+     "大麻",
+     "甲卡西酮",
+     "鸦片",
+     "摇头丸"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.甲卡西酮。"
+   },
+   {
+    "type": "single",
+    "stem": "长期吸食哪种毒品会导致“阿片类物质使用障碍”，并出现典型的戒断症状，如流涕、打哈欠、骨痛、腹泻等？",
+    "options": [
+     "冰毒",
+     "海洛因",
+     "大麻",
+     "摇头丸"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.海洛因。"
+   },
+   {
+    "type": "single",
+    "stem": "合成大麻素（如K2、Spice）相较于天然大麻危害更严重，其主要原因是：",
+    "options": [
+     "价格更便宜，容易获得",
+     "化学结构不稳定、毒性更强且成分不可控",
+     "成瘾性更低，导致使用者放松警惕",
+     "只在中国境内流行，缺乏国际监管"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.化学结构不稳定、毒性更强且成分不可控。"
+   },
+   {
+    "type": "single",
+    "stem": "根据中国法律，吸毒后驾驶机动车（毒驾）但未造成交通事故的，将面临：",
+    "options": [
+     "批评教育",
+     "吊销驾驶证，罚款并处行政拘留",
+     "终身禁驾",
+     "无需承担法律责任"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.吊销驾驶证，罚款并处行政拘留。"
+   },
+   {
+    "type": "single",
+    "stem": "芬太尼类物质极易导致过量死亡的关键原因是：",
+    "options": [
+     "容易与其他药品发生化学反应",
+     "镇痛效力极强，治疗窗窄，微量误差即可抑制呼吸",
+     "长期使用会损害肝脏",
+     "通常以口服形式摄入，吸收慢"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.镇痛效力极强，治疗窗窄，微量误差即可抑制呼吸。"
+   },
+   {
+    "type": "single",
+    "stem": "苯丙胺类兴奋剂导致心肌梗死的核心机制是：",
+    "options": [
+     "直接腐蚀心肌细胞",
+     "促进儿茶酚胺释放，引发冠脉痉挛和血小板聚集",
+     "导致心脏血管扩张",
+     "降低血压，造成心脏供血不足"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.促进儿茶酚胺释放，引发冠脉痉挛和血小板聚集。"
+   },
+   {
+    "type": "single",
+    "stem": "中国对吸毒人员实施的“网格化动态管控”主要依托于：",
+    "options": [
+     "社区志愿者巡逻",
+     "公安大数据系统",
+     "国际刑警组织通报",
+     "家庭自我报告"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.公安大数据系统。"
+   },
+   {
+    "type": "single",
+    "stem": "可卡因滥用者易发生鼻中隔穿孔的主要原因是：",
+    "options": [
+     "毒品本身的酸性腐蚀",
+     "掺杂物（如滑石粉）的物理摩擦及血管收缩导致黏膜缺血坏死",
+     "使用者频繁抠鼻",
+     "免疫系统攻击鼻腔软骨"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.掺杂物（如滑石粉）的物理摩擦及血管收缩导致黏膜缺血坏死。"
+   },
+   {
+    "type": "single",
+    "stem": "“迷幻蘑菇”中的活性成分赛洛西宾在人体内通过什么过程转化并发挥作用？",
+    "options": [
+     "经乙酰化转化为海洛因",
+     "经去磷酸化生成赛洛新，作用于5-HT2A受体",
+     "直接刺激多巴胺D1受体",
+     "水解生成苯丙胺"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.经去磷酸化生成赛洛新，作用于5-HT2A受体。"
+   },
+   {
+    "type": "single",
+    "stem": "吸毒者因不洁注射常合并的“感染性心内膜炎”，其典型致病菌是：",
+    "options": [
+     "大肠杆菌",
+     "肺炎链球菌",
+     "金黄色葡萄球菌",
+     "绿脓杆菌"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.金黄色葡萄球菌。"
+   },
+   {
+    "type": "multi",
+    "stem": "吸毒者感染HIV的高风险行为包括：",
+    "options": [
+     "共用注射针具",
+     "无保护性行为",
+     "共同吸烟",
+     "共用餐具",
+     "输入被污染的血液制品"
+    ],
+    "answer": "ABE",
+    "explain": "正确答案为 A.共用注射针具；B.无保护性行为；E.输入被污染的血液制品。"
+   },
+   {
+    "type": "multi",
+    "stem": "卡西酮类毒品（如“浴盐”）被称为“丧尸药”的原因包括：",
+    "options": [
+     "引发极端暴力行为和自残",
+     "导致体温骤升（超过40℃）",
+     "使用者出现幻觉性攻击",
+     "皮肤呈现绿色",
+     "行动迟缓如丧尸"
+    ],
+    "answer": "ABC",
+    "explain": "正确答案为 A.引发极端暴力行为和自残；B.导致体温骤升（超过40℃）；C.使用者出现幻觉性攻击。"
+   },
+   {
+    "type": "multi",
+    "stem": "根据联合国《1971年精神药物公约》，下列被列为“致幻剂”的物质是：",
+    "options": [
+     "麦角二乙酰胺（LSD）",
+     "赛洛西宾（裸盖菇素）",
+     "可卡因",
+     "麦司卡林（佩奥特碱）",
+     "海洛因"
+    ],
+    "answer": "ABD",
+    "explain": "正确答案为 A.麦角二乙酰胺（LSD）；B.赛洛西宾（裸盖菇素）；D.麦司卡林（佩奥特碱）。"
+   },
+   {
+    "type": "multi",
+    "stem": "中国对吸毒人员强制隔离戒毒的期限规定，以下正确的是：",
+    "options": [
+     "一般为2年",
+     "经评估可延长1年",
+     "最短为3个月",
+     "最长可达5年",
+     "可以无限期延长"
+    ],
+    "answer": "AB",
+    "explain": "正确答案为 A.一般为2年；B.经评估可延长1年。"
+   },
+   {
+    "type": "multi",
+    "stem": "中国《禁毒法》规定的禁毒工作方针是：",
+    "options": [
+     "预防为主",
+     "综合治理",
+     "禁种、禁制、禁贩、禁吸并举",
+     "以严厉打击为唯一手段",
+     "以宣传教育替代法律制裁"
+    ],
+    "answer": "ABC",
+    "explain": "正确答案为 A.预防为主；B.综合治理；C.禁种、禁制、禁贩、禁吸并举。"
+   }
+  ]
+ },
+ {
+  "id": "aids",
+  "name": "预防艾滋病",
+  "icon": "🎗️",
+  "questions": [
+   {
+    "type": "single",
+    "stem": "艾滋病的英文缩写是",
+    "options": [
+     "HIV",
+     "AIDS",
+     "HBV",
+     "SARS"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.AIDS。"
+   },
+   {
+    "type": "single",
+    "stem": "艾滋病病毒的英文缩写是",
+    "options": [
+     "HIV",
+     "AIDS",
+     "HAV",
+     "HBV"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.HIV。"
+   },
+   {
+    "type": "single",
+    "stem": "艾滋病的医学全名为",
+    "options": [
+     "免疫缺陷综合征",
+     "获得性免疫缺陷综合征",
+     "先天性免疫缺陷综合征",
+     "继发性免疫缺陷综合征"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.获得性免疫缺陷综合征。"
+   },
+   {
+    "type": "single",
+    "stem": "艾滋病是由下列哪种病毒引起的？",
+    "options": [
+     "先天性免疫缺陷病毒",
+     "获得性免疫缺陷病毒",
+     "人类免疫缺陷病毒",
+     "动物免疫缺陷病毒"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.人类免疫缺陷病毒。"
+   },
+   {
+    "type": "single",
+    "stem": "我国每年新报告青少年学生艾滋病感染者中，男生与女生的性别比特征是",
+    "options": [
+     "男女比例相当",
+     "女性显著高于男性",
+     "男性显著高于女性",
+     "学生群体感染率极低，可忽略不计"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.男性显著高于女性。"
+   },
+   {
+    "type": "single",
+    "stem": "感染艾滋病病毒的妇女会通过什么途径将病毒传染给婴儿",
+    "options": [
+     "妊娠，分娩，亲吻",
+     "哺乳，亲吻，妊娠",
+     "妊娠，分娩，哺乳",
+     "搂抱，亲吻，呼吸"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.妊娠，分娩，哺乳。"
+   },
+   {
+    "type": "single",
+    "stem": "下例哪项预防艾滋病的方法是不正确的？",
+    "options": [
+     "性关系专一",
+     "对被艾滋病毒感染者的血液污染的物品及时消毒",
+     "感染的妇女不怀孕可防止后代感染",
+     "将艾滋病人隔离起来保护大家"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.将艾滋病人隔离起来保护大家。"
+   },
+   {
+    "type": "single",
+    "stem": "以下哪种接触不会感染艾滋病？",
+    "options": [
+     "共用餐饮具，共同进餐",
+     "同性性行为",
+     "共用被艾滋病病毒污染的注射器",
+     "使用被艾滋病病毒污染的血液制品"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.共用餐饮具，共同进餐。"
+   },
+   {
+    "type": "single",
+    "stem": "综合防治艾滋病都有哪些措施",
+    "options": [
+     "宜传教育",
+     "行为干预",
+     "关怀救助",
+     "以上都是"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.以上都是。"
+   },
+   {
+    "type": "single",
+    "stem": "下列哪项是预防经性途径感染艾滋病的有效措施",
+    "options": [
+     "坚持正确使用安全套",
+     "拒绝毒品",
+     "到正规医院拔牙",
+     "不与人共用牙刷"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.坚持正确使用安全套。"
+   },
+   {
+    "type": "single",
+    "stem": "艾滋病病毒感染者是指",
+    "options": [
+     "感染了艾滋病病毒而且已经出现 AIDS 临床症状和体征的人",
+     "接触过艾滋病病人的人",
+     "接触过艾滋病病毒的人",
+     "感染了艾滋病病毒但还没出现 AIDS 临床症状和体征的人"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.感染了艾滋病病毒但还没出现 AIDS 临床症状和体征的人。"
+   },
+   {
+    "type": "single",
+    "stem": "以下哪种情况会感染艾滋病",
+    "options": [
+     "与艾滋病病毒感染者共用餐饮具，共同进餐",
+     "与艾滋病病毒感染者一起上班",
+     "与艾滋病病毒感染者共用注射器",
+     "与艾滋病病毒感染者一起游泳"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.与艾滋病病毒感染者共用注射器。"
+   },
+   {
+    "type": "single",
+    "stem": "请说出艾滋病发病后的典型症状",
+    "options": [
+     "长期低热，咳嗽",
+     "体重下降",
+     "慢性腹泻",
+     "以上都是"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.以上都是。"
+   },
+   {
+    "type": "single",
+    "stem": "当 HIV 侵入机体后，未进入发病期者被称为",
+    "options": [
+     "艾滋病病人",
+     "艾滋病病毒感染者",
+     "窗口期",
+     "艾滋病期"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.艾滋病病毒感染者。"
+   },
+   {
+    "type": "single",
+    "stem": "期",
+    "options": [
+     "急性感染期",
+     "无症状感染期",
+     "临床症状前期",
+     "窗口期"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.窗口期。"
+   },
+   {
+    "type": "single",
+    "stem": "下列哪项不是艾滋病的传播途径",
+    "options": [
+     "性传播",
+     "母婴垂直传播",
+     "血，血制品，器官移植和污染的注射器",
+     "蚊虫叮咬"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.蚊虫叮咬。"
+   },
+   {
+    "type": "single",
+    "stem": "HIV 传播必须具备的条件有哪些？",
+    "options": [
+     "有大量的病毒从感染者体内排出",
+     "排出的病毒要经过一定方式传递给他人",
+     "有足量的病毒进入体内",
+     "以上都是"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.以上都是。"
+   },
+   {
+    "type": "single",
+    "stem": "艾滋病病毒不会通过下列哪种方式传播",
+    "options": [
+     "共用针头或注射器",
+     "性接触",
+     "日常生活接触",
+     "母婴传播"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.日常生活接触。"
+   },
+   {
+    "type": "single",
+    "stem": "艾滋病的治疗原则是",
+    "options": [
+     "抗感染",
+     "免疫调节和免疫重建",
+     "抗病毒、抗肿瘤治疗",
+     "以上各项均是"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.以上各项均是。"
+   },
+   {
+    "type": "single",
+    "stem": "我国现阶段预防经血液传播艾滋病传播的主要措施是：",
+    "options": [
+     "打击卖淫嫖娟",
+     "禁止同性恋",
+     "应用疫苗",
+     "防止静脉吸毒者共用注射器和注射针头"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.防止静脉吸毒者共用注射器和注射针头。"
+   },
+   {
+    "type": "single",
+    "stem": "已怀孕妇女预防艾滋病母婴传播的有效措施是",
+    "options": [
+     "给孕妇注射疫苗",
+     "鼓励母乳喂养",
+     "替婴儿注射疫苗",
+     "母亲在妊娠期及围产期、婴儿在出生后应用抗 HIV 药物"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.母亲在妊娠期及围产期、婴儿在出生后应用抗 HIV 药物。"
+   },
+   {
+    "type": "single",
+    "stem": "艾滋病的传染源不包括",
+    "options": [
+     "艾滋病病人",
+     "艾滋病病毒感染者",
+     "艾滋病病人和艾滋病病毒感染者",
+     "性病患者"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.性病患者。"
+   },
+   {
+    "type": "single",
+    "stem": "以下吸毒行为中最容易传播艾滋病病毒的是",
+    "options": [
+     "鼻吸入毒品",
+     "口服毒品",
+     "静脉注射吸毒",
+     "数人共用注射针具静脉注射毒品"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.数人共用注射针具静脉注射毒品。"
+   },
+   {
+    "type": "single",
+    "stem": "预防经性途径传染艾滋病的根本措施是",
+    "options": [
+     "坚持使用安全套",
+     "拒绝毒品",
+     "避免与艾滋病病人发生性关系",
+     "洁身自爱、遵守性道德"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.洁身自爱、遵守性道德。"
+   },
+   {
+    "type": "single",
+    "stem": "我国预防控制艾滋病的工作机制是",
+    "options": [
+     "政府组织领导、部门各负其责、全社会共同参与",
+     "政府组织领导、卫生部门负责、全社会共同参与"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.政府组织领导、部门各负其责、全社会共同参与。"
+   },
+   {
+    "type": "single",
+    "stem": "世界献血者日是",
+    "options": [
+     "4月 16 日",
+     "5 月 14 日",
+     "6 月 14日",
+     "7月 16日"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.6 月 14日。"
+   },
+   {
+    "type": "single",
+    "stem": "我国对无偿献血者的健康检查中要求男性体重不低于多少（ ）公斤，女性不低于多少公斤（ ）?",
+    "options": [
+     "50;45",
+     "55;45",
+     "50;40",
+     "55;50"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.50;45。"
+   },
+   {
+    "type": "single",
+    "stem": "男男性行为者易感染艾滋病病毒，是因为",
+    "options": [
+     "性取向与异性不同",
+     "有些人吸食合成毒品",
+     "输入带有病毒的血液",
+     "阴茎和肛门性交而易损伤黏膜"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.阴茎和肛门性交而易损伤黏膜。"
+   },
+   {
+    "type": "single",
+    "stem": "（ ）是指针对个体与群体的、与 HIV 感染有关的危险行为及其影响因素，采取一系列促使干预对象改变、减少和避免危险行为发生，保持低危或安全行为的措施和行动。",
+    "options": [
+     "艾滋病人为干预",
+     "艾滋病检测干预",
+     "艾滋病行为干预",
+     "艾滋病行为干涉"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.艾滋病行为干预。"
+   },
+   {
+    "type": "single",
+    "stem": "下列哪个不是艾滋病的传播途径：",
+    "options": [
+     "性接触",
+     "血、血制品、器官移植和污染的注射器",
+     "蚊虫叮咬",
+     "母婴垂直传播"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.蚊虫叮咬。"
+   },
+   {
+    "type": "single",
+    "stem": "WHO 建议具有 HIV 高危行为的人群至少多久进行一次 HIV 检测？",
+    "options": [
+     "至少2年1次",
+     "至少1年1次",
+     "至少半年1次",
+     "至少 3年1次"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.至少半年1次。"
+   },
+   {
+    "type": "single",
+    "stem": "对艾滋病的预防和控制工作说法不正确的是",
+    "options": [
+     "是一个公共卫生问题",
+     "需要得到政府重视",
+     "改进性病的医疗服务是国际社会控制艾滋病流行的成功经验之一",
+     "应尽量不和艾滋病感染者和病人接触"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.应尽量不和艾滋病感染者和病人接触。"
+   },
+   {
+    "type": "single",
+    "stem": "艾滋病病毒，是一种能生存于人的血液中并攻击（ ）的病毒。",
+    "options": [
+     "免疫系统",
+     "神经系统",
+     "骨酪系统",
+     "肌肉系统"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.免疫系统。"
+   },
+   {
+    "type": "single",
+    "stem": "确诊艾滋病的最重要的依据",
+    "options": [
+     "反复不愈的口腔溃烂",
+     "突然消瘦",
+     "慢性腹泻",
+     "血液HIV抗体检测结果"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.血液HIV抗体检测结果。"
+   },
+   {
+    "type": "single",
+    "stem": "下列哪项是预防经性途径感染艾滋病的有效措施",
+    "options": [
+     "坚持正确使用安全套",
+     "拒绝毒品",
+     "到正规医院拔牙",
+     "不与他人共用牙刷"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.坚持正确使用安全套。"
+   },
+   {
+    "type": "single",
+    "stem": "使用目前主流的第四代艾滋病检测试剂（抗原/抗体联合检测），人感染艾滋病病毒后（ ）才能从其血液中检测到感染标志物，这段时期称为窗口期，感染者具有传染性。",
+    "options": [
+     "1-2周",
+     "2-3周",
+     "4-6周",
+     "6-10周"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.2-3周。"
+   },
+   {
+    "type": "single",
+    "stem": "艾滋病的潜伏期一般平均为",
+    "options": [
+     "8～10年",
+     "1～5年",
+     "3月",
+     "2年"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.8～10年。"
+   },
+   {
+    "type": "single",
+    "stem": "发生高危行为（如无保护性行为）后，启动 HIV 暴露后预防（PEP）的最佳时间是",
+    "options": [
+     "24 小时内",
+     "48 小时内",
+     "2 小时内，最迟不超过 72 小时",
+     "一周内均可"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.2 小时内，最迟不超过 72 小时。"
+   },
+   {
+    "type": "single",
+    "stem": "预防艾滋病在青少年中传播的最有效的方法为：",
+    "options": [
+     "教育他们克制性欲，不发生婚前性行为",
+     "教育他们远离艾滋病毒携带者",
+     "教育他们不要发生同性恋",
+     "教育他们发生性行为时正确使用避孕套"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.教育他们发生性行为时正确使用避孕套。"
+   },
+   {
+    "type": "single",
+    "stem": "《艾滋病防治条例》第三十六条规定采集或者使用人体( )等的，应当进行艾滋病检测；未经艾滋病检测或者艾滋病检测阳性的，不得采集或者使用。但是，用于艾滋病防治科研、教学的除外。",
+    "options": [
+     "人体组织、器官",
+     "人体细胞",
+     "人体骨髓",
+     "以上都是"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.以上都是。"
+   },
+   {
+    "type": "single",
+    "stem": "儿童恩科 3 岁时确诊感染了艾滋病病毒，没有输血史，他最可能的感染途径是",
+    "options": [
+     "密切接触途径",
+     "血液途径",
+     "性途径",
+     "母婴途径"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.母婴途径。"
+   },
+   {
+    "type": "single",
+    "stem": "《艾滋病防治条例》于何时开始实施？",
+    "options": [
+     "2005.01.01",
+     "2006.01.01",
+     "2006.03.01"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.2006.03.01。"
+   },
+   {
+    "type": "single",
+    "stem": "艾滋病疫情由（ ）人民政府卫生主管部门统一公布，其他任何单位和个人不得公布",
+    "options": [
+     "国家级",
+     "省级",
+     "市级",
+     "县、区级"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.省级。"
+   },
+   {
+    "type": "single",
+    "stem": "下列哪种途径传播艾滋病病毒的效率最高？",
+    "options": [
+     "共用注射器吸毒",
+     "母婴传播",
+     "输入被污染的血液",
+     "无保护的性交"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.输入被污染的血液。"
+   },
+   {
+    "type": "single",
+    "stem": "如果你的朋友和邻居感染了艾滋病，你会",
+    "options": [
+     "经常去看望",
+     "减少去看望",
+     "告诉朋友不要去他们家",
+     "看到他们就绕着走"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.经常去看望。"
+   },
+   {
+    "type": "single",
+    "stem": "我国现阶段预防经血液传播艾滋病病毒的主要措施是：",
+    "options": [
+     "打击卖淫嫖娼",
+     "禁止同性恋",
+     "对捐献的血液进行 HIV 检测",
+     "应用疫苗"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.对捐献的血液进行 HIV 检测。"
+   },
+   {
+    "type": "single",
+    "stem": "下列哪类人群不属于艾滋病毒感染的高危人群",
+    "options": [
+     "同性恋者",
+     "性乱交者",
+     "静脉吸毒者",
+     "医护人员"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.医护人员。"
+   },
+   {
+    "type": "single",
+    "stem": "世界艾滋病日是每年的何月何日？",
+    "options": [
+     "6月1日",
+     "8月1日",
+     "11月1日",
+     "12月1日"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.12月1日。"
+   },
+   {
+    "type": "single",
+    "stem": "《中华人民共和国献血法》规定的无偿献血年龄是？",
+    "options": [
+     "15 岁至 55 岁",
+     "18 岁至 55 岁",
+     "18 岁至 50 岁",
+     "20岁至 60 岁"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.18 岁至 55 岁。"
+   },
+   {
+    "type": "single",
+    "stem": "艾滋病病毒主要侵犯人体的何种细胞？",
+    "options": [
+     "红细胞",
+     "中性粒细胞",
+     "巨噬细胞",
+     "淋巴细胞"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.淋巴细胞。"
+   },
+   {
+    "type": "single",
+    "stem": "为预防艾滋病，男性同性恋之间的性问题应如何正确处理？",
+    "options": [
+     "固定一个性伴侣，每次性行为全程正确使用安全套",
+     "如果对方看起来很健康，外生殖器见不到明显病变，就不必用安全套",
+     "既然是高危人群，防不胜防，不妨也罢",
+     "频繁更换性伴侣"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.固定一个性伴侣，每次性行为全程正确使用安全套。"
+   },
+   {
+    "type": "single",
+    "stem": "艾滋病自愿咨询检测哪项规定是正确的。",
+    "options": [
+     "免收咨询费，按规定收检验费",
+     "适当收取咨询费，免收检验费",
+     "按规定收取咨询费和检验费",
+     "按规定免收咨询费和检验费"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.按规定免收咨询费和检验费。"
+   },
+   {
+    "type": "single",
+    "stem": "《中华人民共和国传染病防治法》将艾滋病列入哪类传染病？",
+    "options": [
+     "甲类",
+     "乙类",
+     "丙类",
+     "丁类"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.乙类。"
+   },
+   {
+    "type": "single",
+    "stem": "1981年，哪个国家首先报道世界上第一例艾滋病？",
+    "options": [
+     "中国",
+     "泰国",
+     "美国",
+     "南非"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.美国。"
+   },
+   {
+    "type": "single",
+    "stem": "下列哪类人群不属于艾滋病病毒感染的高危人群。",
+    "options": [
+     "同性恋者",
+     "无偿献血人员",
+     "静脉吸毒者",
+     "性乱交者"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.无偿献血人员。"
+   },
+   {
+    "type": "single",
+    "stem": "下列哪种行为有传染艾滋病的危险？",
+    "options": [
+     "共用剃须刀",
+     "共用毛巾、马桶",
+     "共用茶杯和餐具",
+     "蚊虫叮咬"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.共用剃须刀。"
+   },
+   {
+    "type": "single",
+    "stem": "今年是世界艾滋病日（ ）周年。",
+    "options": [
+     "32",
+     "34",
+     "36",
+     "38"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.38。"
+   },
+   {
+    "type": "single",
+    "stem": "HIV抗体筛查结果阳性，则可以判定为",
+    "options": [
+     "怀疑感染了HIV，需要确认实验才能判断",
+     "没有感染HIV",
+     "已确诊感染HIV",
+     "体内病毒已被清除，处于恢复期"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.怀疑感染了HIV，需要确认实验才能判断。"
+   },
+   {
+    "type": "single",
+    "stem": "艾滋病病毒感染者和艾滋病病人，由（ ）疾病预防控制机构进行医学管理，建立个人档案，并定期进行医学随访。",
+    "options": [
+     "户籍所在地",
+     "单位或学校所在地",
+     "经常居住地",
+     "确诊医疗机构所在地"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.经常居住地。"
+   },
+   {
+    "type": "single",
+    "stem": "如果发生了高危行为，怀疑感染了艾滋病病毒，该怎么办？",
+    "options": [
+     "找心理医生咨询",
+     "心里害怕担忧，但又不敢找人咨询",
+     "到个体诊所就诊",
+     "到艾滋病咨询检测室咨询"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.到艾滋病咨询检测室咨询。"
+   },
+   {
+    "type": "multi",
+    "stem": "针对 MSM 人群的艾滋病干预工作主要由疾病预防控制（）、（）及（）共同实施，三者工作彼此有效衔接、相互配合，形成“三位一体”的工作组织管理模式，为目标人群提供宣传、检测、治疗和关怀等预防干预服务。",
+    "options": [
+     "传染病中心",
+     "专业机构",
+     "社会组织",
+     "医疗机构"
+    ],
+    "answer": "BCD",
+    "explain": "正确答案为 B.专业机构；C.社会组织；D.医疗机构。"
+   },
+   {
+    "type": "multi",
+    "stem": "以下关于世界艾滋病日的说法正确的是：",
+    "options": [
+     "让人们都知道艾滋病在全球范围内是能够加以控制和预防的",
+     "让大家知道防治艾滋病很重要的一条就是每个人都要对自己的行为负责",
+     "唤起人们对艾滋病病毒感染者的同情和理解，而不是歧视",
+     "唤起全球人民共同行动支持艾滋病的预防工作"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.让人们都知道艾滋病在全球范围内是能够加以控制和预防的；B.让大家知道防治艾滋病很重要的一条就是每个人都要对自己的行为负责；C.唤起人们对艾滋病病毒感染者的同情和理解，而不是歧视；D.唤起全球人民共同行动支持艾滋病的预防工作。"
+   },
+   {
+    "type": "multi",
+    "stem": "近年来，MSM 人群艾滋病预防干预工作面临哪些新的挑战",
+    "options": [
+     "互联网的发展和社交媒体日益普及使得 MSM 交友的形式发生了很大改变，交友更隐蔽、更便捷，方式更多样",
+     "新型毒品的泛滥导致“毒”“性”交织，加剧了艾滋病经性传播的风险",
+     "青少年 MSM 感染人数增长较快，青少年处于性活跃期，但防范艾滋病的能力较弱"
+    ],
+    "answer": "ABC",
+    "explain": "正确答案为 A.互联网的发展和社交媒体日益普及使得 MSM 交友的形式发生了很大改变，交友更隐蔽、更便捷，方式更多样；B.新型毒品的泛滥导致“毒”“性”交织，加剧了艾滋病经性传播的风险；C.青少年 MSM 感染人数增长较快，青少年处于性活跃期，但防范艾滋病的能力较弱。"
+   },
+   {
+    "type": "multi",
+    "stem": "以下哪种方式不会感染上艾滋病病毒",
+    "options": [
+     "与艾滋病病毒感染者和病人握手、拥抱、共同进餐、工作和学习",
+     "与艾滋病病毒感染者和病人一起游泳、共用马桶、浴缸",
+     "蚊虫叮咬"
+    ],
+    "answer": "ABC",
+    "explain": "正确答案为 A.与艾滋病病毒感染者和病人握手、拥抱、共同进餐、工作和学习；B.与艾滋病病毒感染者和病人一起游泳、共用马桶、浴缸；C.蚊虫叮咬。"
+   },
+   {
+    "type": "multi",
+    "stem": "建立筛查实验室的医疗卫生机构根据艾滋病预防和控制的需要，经本人同意，可以对（ ）进行艾滋病检测，但不得收取检测费用。",
+    "options": [
+     "孕产妇",
+     "手术病人",
+     "住院病人",
+     "门诊病人",
+     "危重病人"
+    ],
+    "answer": "AB",
+    "explain": "正确答案为 A.孕产妇；B.手术病人。"
+   },
+   {
+    "type": "multi",
+    "stem": "目前阻断 HIV 母婴传播最有效的措施是",
+    "options": [
+     "与母亲隔离",
+     "药物阻断",
+     "终止妊娠",
+     "施行剖宫产手术"
+    ],
+    "answer": "BD",
+    "explain": "正确答案为 B.药物阻断；D.施行剖宫产手术。"
+   },
+   {
+    "type": "multi",
+    "stem": "以下关于艾滋病的说法正确的是",
+    "options": [
+     "艾滋病是一种严重的传染病",
+     "艾滋病就是一种普通的传染病",
+     "艾滋病病毒可以通过空气传播",
+     "艾滋病目前不可治愈"
+    ],
+    "answer": "AD",
+    "explain": "正确答案为 A.艾滋病是一种严重的传染病；D.艾滋病目前不可治愈。"
+   },
+   {
+    "type": "multi",
+    "stem": "以下哪些属于“重点人群及易感染艾滋病危险行为人群”？A.男男性行为者",
+    "options": [
+     "流动人口",
+     "青年学生",
+     "监管场所被监管人员",
+     "异性性恋者"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.流动人口；B.青年学生；C.监管场所被监管人员；D.异性性恋者。"
+   },
+   {
+    "type": "multi",
+    "stem": "国家实施免费艾滋病自愿咨询检测。愿意接受艾滋病咨询和检测的人员，可到各级（ ）和（ ）指定的医疗卫生机构进行免费艾滋病病毒抗体初筛检测。",
+    "options": [
+     "疾病预防控制中心",
+     "卫生行政部门",
+     "人民医院",
+     "医疗机构"
+    ],
+    "answer": "AB",
+    "explain": "正确答案为 A.疾病预防控制中心；B.卫生行政部门。"
+   },
+   {
+    "type": "multi",
+    "stem": "目前我国艾滋病流行形势是",
+    "options": [
+     "流行范围广，地区差异明显，感染者以青壮年为主",
+     "疫情发展迅速，发病和死亡依然严重",
+     "逐渐减少",
+     "疫情正从高危人群向普通人群扩散"
+    ],
+    "answer": "ABD",
+    "explain": "正确答案为 A.流行范围广，地区差异明显，感染者以青壮年为主；B.疫情发展迅速，发病和死亡依然严重；D.疫情正从高危人群向普通人群扩散。"
+   },
+   {
+    "type": "multi",
+    "stem": "下列哪些行为属于感染艾滋病的高危行为",
+    "options": [
+     "自慰",
+     "共用注射针头吸毒",
+     "有性病仍性交",
+     "共用餐具",
+     "输用艾滋病感染者血液"
+    ],
+    "answer": "BCE",
+    "explain": "正确答案为 B.共用注射针头吸毒；C.有性病仍性交；E.输用艾滋病感染者血液。"
+   },
+   {
+    "type": "multi",
+    "stem": "下列哪些途径不会传播艾滋病病毒",
+    "options": [
+     "公共游泳池游泳",
+     "同班学习",
+     "握手",
+     "刺破皮肤的手术器械"
+    ],
+    "answer": "ABC",
+    "explain": "正确答案为 A.公共游泳池游泳；B.同班学习；C.握手。"
+   },
+   {
+    "type": "multi",
+    "stem": "艾滋病的传染源包括以下哪些",
+    "options": [
+     "艾滋病病毒感染者或病人的血液",
+     "艾滋病病毒感染者或病人的精液",
+     "艾滋病病毒感染者或病人的阴道分泌物",
+     "受艾滋病病毒感染母亲的乳汁"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.艾滋病病毒感染者或病人的血液；B.艾滋病病毒感染者或病人的精液；C.艾滋病病毒感染者或病人的阴道分泌物；D.受艾滋病病毒感染母亲的乳汁。"
+   },
+   {
+    "type": "multi",
+    "stem": "艾滋病流行对社会和经济发展的危害包括以下哪些方面？",
+    "options": [
+     "由于艾滋病的发病和死亡，造成年轻劳动力损失",
+     "艾滋病的流行导致大量的孤儿和孤老，并由此带来一系列的社会问题",
+     "卫生资源大量消耗",
+     "人均期望寿命大幅度降低"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.由于艾滋病的发病和死亡，造成年轻劳动力损失；B.艾滋病的流行导致大量的孤儿和孤老，并由此带来一系列的社会问题；C.卫生资源大量消耗；D.人均期望寿命大幅度降低。"
+   },
+   {
+    "type": "multi",
+    "stem": "以下关于安全套的使用说法正确的是",
+    "options": [
+     "在性接触之前带上安全套",
+     "使用在有效期内的安全套",
+     "小心撕开安全套包装，避免剪刀或指甲划破",
+     "一只安全套只使用一次"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.在性接触之前带上安全套；B.使用在有效期内的安全套；C.小心撕开安全套包装，避免剪刀或指甲划破；D.一只安全套只使用一次。"
+   },
+   {
+    "type": "multi",
+    "stem": "下列哪些行为可以传播艾滋病",
+    "options": [
+     "性行为",
+     "咳嗽和打喷嚏",
+     "输血",
+     "共用注射针具吸毒"
+    ],
+    "answer": "ACD",
+    "explain": "正确答案为 A.性行为；C.输血；D.共用注射针具吸毒。"
+   },
+   {
+    "type": "multi",
+    "stem": "影响艾滋病流行的因素主要有",
+    "options": [
+     "高危行为人数的增加",
+     "知识缺乏和社会歧视",
+     "经输血和其他医源性感染",
+     "人口流动"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.高危行为人数的增加；B.知识缺乏和社会歧视；C.经输血和其他医源性感染；D.人口流动。"
+   },
+   {
+    "type": "multi",
+    "stem": "下列哪种疾病与艾滋病的传播途径相似。",
+    "options": [
+     "淋病",
+     "梅毒",
+     "乙型肝炎",
+     "结核病"
+    ],
+    "answer": "ABC",
+    "explain": "正确答案为 A.淋病；B.梅毒；C.乙型肝炎。"
+   },
+   {
+    "type": "multi",
+    "stem": "以下属于安全的性行为是？",
+    "options": [
+     "付费与性交易者的性行为",
+     "节欲或自慰",
+     "严格固定性伴",
+     "正确使用质量可靠的安全套",
+     "酒后同娱乐场所人员的性行为"
+    ],
+    "answer": "BCD",
+    "explain": "正确答案为 B.节欲或自慰；C.严格固定性伴；D.正确使用质量可靠的安全套。"
+   },
+   {
+    "type": "multi",
+    "stem": "我国目前艾滋病防治工作中主要的法律法规有：",
+    "options": [
+     "《中华人民共和国传染病防治法》",
+     "《艾滋病防治条例》",
+     "《中华人民共和国献血法》",
+     "《性病防治管理条例》"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.《中华人民共和国传染病防治法》；B.《艾滋病防治条例》；C.《中华人民共和国献血法》；D.《性病防治管理条例》。"
+   },
+   {
+    "type": "multi",
+    "stem": "（）可作为筛查是否有 HIV病毒感染时的首选就诊科室。",
+    "options": [
+     "感染科",
+     "皮肤性病科",
+     "内分泌科",
+     "神经内科"
+    ],
+    "answer": "AB",
+    "explain": "正确答案为 A.感染科；B.皮肤性病科。"
+   },
+   {
+    "type": "multi",
+    "stem": "以下属于艾滋病预防措施的是",
+    "options": [
+     "积极管理艾滋病感染者及病人",
+     "实施艾滋病高危干预活动",
+     "艾滋病暴露前后预防",
+     "普及预防艾滋病常识"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.积极管理艾滋病感染者及病人；B.实施艾滋病高危干预活动；C.艾滋病暴露前后预防；D.普及预防艾滋病常识。"
+   },
+   {
+    "type": "multi",
+    "stem": "下列性传播疾病中，由病毒感染引起的是",
+    "options": [
+     "淋病",
+     "梅毒",
+     "尖锐湿疣",
+     "生殖器疱疹"
+    ],
+    "answer": "CD",
+    "explain": "正确答案为 C.尖锐湿疣；D.生殖器疱疹。"
+   },
+   {
+    "type": "multi",
+    "stem": "下面哪些是艾滋病常见的机会性感染",
+    "options": [
+     "败血症",
+     "结核病",
+     "口腔和食道念珠菌感染",
+     "梅毒"
+    ],
+    "answer": "BC",
+    "explain": "正确答案为 B.结核病；C.口腔和食道念珠菌感染。"
+   },
+   {
+    "type": "multi",
+    "stem": "容易复发的性病有",
+    "options": [
+     "梅毒",
+     "淋病",
+     "生殖器疱疹",
+     "尖锐湿疣"
+    ],
+    "answer": "CD",
+    "explain": "正确答案为 C.生殖器疱疹；D.尖锐湿疣。"
+   },
+   {
+    "type": "judge",
+    "stem": "目前艾滋病还不能治愈，但有对所有感染者都有效的治疗方法。坚持接受规范抗病毒治疗的艾滋病感染者可以继续过上长寿和富有成效的生活。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "艾滋病病毒可以在昆虫（如蚊子）体内存活。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "艾滋病病人的家属不能享有婚姻、就业、就医、入学等权益。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "如果必须输血时，有权了解血液是否经过艾滋病病毒抗体检测。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "感染艾滋病病毒的人一定是生活不检点的人。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "艾滋病病毒感染者或病人故意传播病毒将受到法律的惩罚。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "性病治疗只要治疗患病一方，不需要双方同时接受诊治。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "安全套只要没有损坏就可以重复使用。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "艾滋病毒仍然属于一项全球主要公共卫生问题。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "HIV 通过性接触、血液和母婴三种途径传播。在全世界范围内，性接触是HIV最主要的传播途径。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "艾滋病病毒的感染有明显的季节性。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "各国应明令禁止艾滋病病毒感染者或艾滋病病人出入境。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "公众艾滋病知识缺乏和社会歧视是造成我国艾滋病流行的原因之一。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "安全套预防艾滋病、性病的有效性是 100%。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "《中华人民共和国传染病防治法》将艾滋病列入丙类传染病。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "艾滋病病毒具有极强的传染性，一日感染必须强制隔离患者。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "为保证足够的热量、蛋白质和维生素的摄入，艾滋病感染者或艾滋病病人需要食用营养丰富的食物。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "艾滋病病毒与流感病毒具有相同的传播途径。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "艾滋病感染者和艾滋病患者的区别是严重程度不同。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "珍爱生命，远离毒品。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "若感染艾滋病病毒的孕妇知道了自己的感染状况并进行有效抗病毒治疗，她们就能预防艾滋病病毒母婴传播，并诞下健康的婴儿。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "保护 HIV/AIDS 患者的合法权益，是做好预防控制艾滋病的重要内容之一。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "《中华人民共和国献血法》规定的无偿献血年龄是年满 18 周岁以上成人。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "患有性病的人更容易感染艾滋病。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "每个人都有感染艾滋病的可能性。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "不搞卖淫、嫖娼等违法活动，是预防艾滋病的有效途径之一。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "避孕药能预防艾滋病。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "高等院校不应该录取 HIV感染者或艾滋病人。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "检测机构和医生必须为艾滋病人保密。如果泄密，可以寻求法律的保护。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "国家鼓励和支持工会、共产主义青年团、妇女联合会、红十字会等团体协助各级人民政府开展艾滋病防治工作。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "没有症状的 HIV 感染者可以将病毒传给他人。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "患者是成年人，医疗机构可以将其感染 HIV 的事实告知其父母。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "避免不必要的输血和注射可以减少感染艾滋病病毒的危险。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "抗病毒治疗主要是抑制病毒在体内复制，目前不主张联合用药。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "HIV 可以通过母亲遗传给婴儿。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "正因为性教育是确保儿童和青少年获得必要艾滋病预防知识的重要途径，我们才更应该关注性教育。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "每次发生性行为时都正确使用男用或女用安全套，可降低通过性行为感染艾滋病毒的风险。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "世界避孕日是每年的9月26日。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "医疗机构不得因就诊的病人是艾滋病病毒感染者或者艾滋病病人，推诿或者拒绝对其其他疾病进行治疗。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "HIV 入侵人体后，破坏人的免疫功能，使人体立即发生多种机会性感染和肿瘤，最终导致死亡。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "应到正规的医院或疾病预防控制中心接受艾滋病检测。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "广播、电视、报刊、互联网等新闻媒体应当开展艾滋病防治的公益宣传。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "计划生育技术服务机构向育龄人群提供计划生育技术服务和生殖健康服务时，应当开展艾滋病防治的宣传教育。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "感染了艾滋病病毒会立即死亡。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "艾滋病是同性恋才会得的病。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "艾滋病患者也可以献血。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "艾滋病患者不能和任何人结婚。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "接触到携带艾滋病病毒的人的汗水极有可能感染。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "男性包皮环切术可显著降低男性通过异性性行为感染艾滋病毒的风险",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "我国艾滋病防治工作的行动纲领是《传染病防治法》。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "我国预防控制艾滋病的工作机制是政府组织领导、部门各负其责、全社会共同参与。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "未经受检者明确同意，艾滋病检测服务工作人员和受检者之间的讨论内容不得泄露给第三方。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "“红丝带”象征着对艾滋病病毒感染者和病人的关心和帮助，象征着对生命的热爱，象征着用心来参与艾滋病防治工作",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "外表健康的人绝不会是艾滋病病毒感染者。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "在我国，艾滋病防治工作坚持预防为主、防治结合的方针。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "消除艾滋病歧视，人人有责。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   }
+  ]
+ },
+ {
+  "id": "bio",
+  "name": "生物安全",
+  "icon": "🧬",
+  "questions": [
+   {
+    "type": "single",
+    "stem": "《中华人民共和国生物安全法》正式施行的日期是",
+    "options": [
+     "2020年10月17日",
+     "2021年4月15日",
+     "2020年4月15日",
+     "2021年10月17日"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.2021年4月15日。"
+   },
+   {
+    "type": "single",
+    "stem": "根据农业部规定，动物病原体微生物按危害程度可分为四类，其中哪类危害程度最高？",
+    "options": [
+     "第一类",
+     "第二类",
+     "第三类",
+     "第四类"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.第一类。"
+   },
+   {
+    "type": "single",
+    "stem": "在分子生物学、遗传学、基因工程等实验中，哪种物质是常见的致癌物质？",
+    "options": [
+     "单体丙烯酰胺",
+     "甲叉双丙烯酰胺",
+     "溴化乙锭（EB）",
+     "十二烷基磺酸钠"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.溴化乙锭（EB）。"
+   },
+   {
+    "type": "single",
+    "stem": "关于紫外线消毒，以下哪个说法不正确？",
+    "options": [
+     "它可以是固定式的，也可以是活动式的，但距离被照射物不超过1.2m为宜",
+     "紫外线消毒方便实用，但不能彻底灭菌，特别是对细菌的芽孢杀灭效果较差",
+     "紫外线对人体有伤害作用，不可直观，更不能在开着的紫外灯光下工作",
+     "紫外线消毒可以杀灭所有微生物"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.紫外线消毒可以杀灭所有微生物。"
+   },
+   {
+    "type": "single",
+    "stem": "关于使用高压灭菌器注意事项不正确的是？",
+    "options": [
+     "禁止器皿盖着盖子进行高压灭菌，易产生爆裂",
+     "注意灭菌器内的水位，避免干烧",
+     "灭菌结束后应立即打开排气阀放气，快速降温",
+     "定期检查灭菌结果，如使用生物指示剂"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.灭菌结束后应立即打开排气阀放气，快速降温。"
+   },
+   {
+    "type": "single",
+    "stem": "生物安全是指",
+    "options": [
+     "保护生物免受人为活动伤害",
+     "防范生物因子对生物体、人群、生态系统造成危害",
+     "维护生物多样性",
+     "以上都是"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.防范生物因子对生物体、人群、生态系统造成危害。"
+   },
+   {
+    "type": "single",
+    "stem": "生物安全实验室的主要功能是",
+    "options": [
+     "进行生物学研究",
+     "保护实验人员免受生物因子伤害",
+     "生产生物制品",
+     "以上都是"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.保护实验人员免受生物因子伤害。"
+   },
+   {
+    "type": "single",
+    "stem": "下列哪种病毒被归类为高致病性病原微生物？",
+    "options": [
+     "流感病毒",
+     "乙肝病毒",
+     "艾滋病病毒",
+     "埃博拉病毒"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.埃博拉病毒。"
+   },
+   {
+    "type": "single",
+    "stem": "《病原微生物实验室生物安全管理条例》中规定，运输高致病性病原微生物菌（毒）种或者样本，应当不少于几人的专人护送，并采取相应的防护措施？",
+    "options": [
+     "1人",
+     "2人",
+     "3人",
+     "4人"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.2人。"
+   },
+   {
+    "type": "single",
+    "stem": "以下哪种疾病属于甲类传染病？",
+    "options": [
+     "艾滋病",
+     "霍乱",
+     "麻疹",
+     "狂犬病"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.霍乱。"
+   },
+   {
+    "type": "single",
+    "stem": "在普通冰箱中不可以存放什么物品？",
+    "options": [
+     "普通化学试剂",
+     "酶溶液",
+     "菌体",
+     "有机溶剂"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.有机溶剂。"
+   },
+   {
+    "type": "single",
+    "stem": "生物安全柜开机后，需平衡多长时间后可使用？",
+    "options": [
+     "5分钟",
+     "10分钟",
+     "20分钟",
+     "30分钟"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.30分钟。"
+   },
+   {
+    "type": "single",
+    "stem": "关于压缩气体和液化气体的下列描述，正确的是",
+    "options": [
+     "不带静电",
+     "晃动气瓶时即产生静电",
+     "气瓶须有接地装置",
+     "从管口破损处高速喷出时，由于强烈的摩擦作用，会产生静电"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.从管口破损处高速喷出时，由于强烈的摩擦作用，会产生静电。"
+   },
+   {
+    "type": "single",
+    "stem": "某研究生课题设计埃博拉病毒未经培养的感染材料，需要在哪种实验室操作？",
+    "options": [
+     "BSL-1实验室",
+     "BSL-2实验室",
+     "BSL-3实验室",
+     "BSL-4实验室"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.BSL-4实验室。"
+   },
+   {
+    "type": "single",
+    "stem": "下列粉尘中，哪种粉尘可能会发生爆炸？",
+    "options": [
+     "生石灰",
+     "面粉",
+     "水泥",
+     "钛白粉"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.面粉。"
+   },
+   {
+    "type": "single",
+    "stem": "不携带对动物危害大和对科学研究干扰大的病原，这种动物称为",
+    "options": [
+     "普通级动物",
+     "清洁动物",
+     "无特定病原动物",
+     "无菌动物"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.清洁动物。"
+   },
+   {
+    "type": "single",
+    "stem": "实验室病原微生物感染的最主要途径是？",
+    "options": [
+     "老鼠",
+     "跳蚤",
+     "水",
+     "气溶胶"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.气溶胶。"
+   },
+   {
+    "type": "single",
+    "stem": "用于饲养实验动物或进行动物实验的设施或部门，必须具备什么证明？",
+    "options": [
+     "实验动物生产许可证",
+     "实验动物使用许可证",
+     "实验动物环境设施合格证",
+     "动物实验使用许可证"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.实验动物使用许可证。"
+   },
+   {
+    "type": "single",
+    "stem": "实验室“三废”包括下列三种物质",
+    "options": [
+     "废气、废水、固体废物",
+     "废气、废屑、非有机溶剂",
+     "废料、废品、废气",
+     "废液、废渣、剩余药品"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.废气、废水、固体废物。"
+   },
+   {
+    "type": "single",
+    "stem": "HIV病毒职业暴露后预防性用药最好应在暴露后多久内实施？",
+    "options": [
+     "2h",
+     "4h",
+     "12h",
+     "24h"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.2h。"
+   },
+   {
+    "type": "single",
+    "stem": "目前实验动物中，比较严重的人畜共患病是",
+    "options": [
+     "兔瘟病",
+     "犬瘟热",
+     "出血热病",
+     "猴B病毒病"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.出血热病。"
+   },
+   {
+    "type": "single",
+    "stem": "对人类而言，下列哪种情况不属于生物威胁的来源",
+    "options": [
+     "各种致病微生物、转基因生物",
+     "外来生物入侵",
+     "工厂烟囱排放的空气污染",
+     "生物恐怖事件"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.工厂烟囱排放的空气污染。"
+   },
+   {
+    "type": "single",
+    "stem": "被微生物等生物材料污染的金属器皿不可以采用以下哪种溶液进行消毒？",
+    "options": [
+     "2%的戊二醛",
+     "75%的酒精",
+     "1%的漂白粉溶液",
+     "高浓度肥皂水"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.1%的漂白粉溶液。"
+   },
+   {
+    "type": "single",
+    "stem": "以下能用于消毒的气体熏蒸剂是",
+    "options": [
+     "甲醛",
+     "乙醚",
+     "氨水",
+     "乙醇"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.甲醛。"
+   },
+   {
+    "type": "single",
+    "stem": "过滤除菌操作时，将菌液注入滤器过滤，时间不宜过长，压力控制在多少为宜？",
+    "options": [
+     "0～30mmHg",
+     "100～200mmHg",
+     "200～500mmHg",
+     "500～600mmHg"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.100～200mmHg。"
+   },
+   {
+    "type": "single",
+    "stem": "以下哪种不是生物医学类实验室中必备的消毒溶液？",
+    "options": [
+     "0.5%的次氯酸钠",
+     "1.0%的来苏尔溶液",
+     "75%的乙醇溶液及棉球",
+     "10%氨水"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.10%氨水。"
+   },
+   {
+    "type": "single",
+    "stem": "无菌室需定期用什么消毒溶液擦拭墙、地面、桌椅及其他设施？",
+    "options": [
+     "0.05%新洁尔灭",
+     "95%乙醇",
+     "高锰酸钾",
+     "洗涤剂"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.0.05%新洁尔灭。"
+   },
+   {
+    "type": "single",
+    "stem": "正常屏障系统动物实验室的气压，相对室外是什么压力？",
+    "options": [
+     "正压",
+     "负压",
+     "等压",
+     "随意"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.正压。"
+   },
+   {
+    "type": "single",
+    "stem": "凡从事动物实验的人员，必须取得有关部门发的什么证明？",
+    "options": [
+     "实验动物从业人员上岗证",
+     "健康证明",
+     "专业学位证书",
+     "动物实验技术人员资格许可证"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.实验动物从业人员上岗证。"
+   },
+   {
+    "type": "single",
+    "stem": "干热灭菌使用温度和时间通常为",
+    "options": [
+     "160-400℃，1-5h",
+     "100-150℃，1-5h",
+     "160-400℃，15-30min",
+     "100-150℃，15-30min"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.160-400℃，1-5h。"
+   },
+   {
+    "type": "single",
+    "stem": "高压蒸汽灭菌是对实验材料进行灭菌的最有效和最可靠的方法，确保正确灭菌的条件是？",
+    "options": [
+     "121℃，灭菌10分钟",
+     "100℃，灭菌30分钟",
+     "121℃，灭菌15分钟",
+     "115℃，灭菌15分钟"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.121℃，灭菌15分钟。"
+   },
+   {
+    "type": "single",
+    "stem": "喷雾消毒法是采用各种化学消毒药物形成的气溶胶对空气和物体表面进行消毒，不能用作喷雾消毒的药物是",
+    "options": [
+     "2%戊二醇",
+     "75%酒精溶液",
+     "漂白粉溶液",
+     "甲醛"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.甲醛。"
+   },
+   {
+    "type": "single",
+    "stem": "高致病性禽流感病毒、艾滋病毒（Ⅰ型和Ⅱ型）按其危害程度，属于哪一类病原微生物？",
+    "options": [
+     "第一类",
+     "第二类",
+     "第三类",
+     "第四类"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.第二类。"
+   },
+   {
+    "type": "single",
+    "stem": "二级生物安全实验室必须配备的设备是",
+    "options": [
+     "生物安全柜、培养箱",
+     "生物安全柜、水浴箱",
+     "生物安全柜、高压灭菌器",
+     "离心机、高压灭菌器"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.生物安全柜、高压灭菌器。"
+   },
+   {
+    "type": "single",
+    "stem": "实验动物的生物安全性，指的是涉及动物的哪种实验？",
+    "options": [
+     "化学实验",
+     "同位素实验",
+     "药物实验",
+     "病原微生物实验"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.病原微生物实验。"
+   },
+   {
+    "type": "single",
+    "stem": "使用离心机时下列那种操作时错误的？",
+    "options": [
+     "离心机必须盖紧盖子",
+     "不需要考虑离心机的对角平衡",
+     "液体不能超过离心管的2/3",
+     "每次使用后要清洁离心机腔"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.不需要考虑离心机的对角平衡。"
+   },
+   {
+    "type": "single",
+    "stem": "感染动物实验完成后，动物尸体及废弃物转移出特殊实验室前，应采取哪种方法处理？",
+    "options": [
+     "药水浸泡",
+     "高压灭菌",
+     "深埋",
+     "焚烧"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.高压灭菌。"
+   },
+   {
+    "type": "single",
+    "stem": "玻璃（细菌）滤器使用后，立即用以下哪种溶液抽滤一次，当洗涤液尚未滤尽时，将滤器浸入上述洗涤液中浸泡48h（滤片两面均应接触洗涤液）",
+    "options": [
+     "1%的盐酸",
+     "重铬酸钾洗涤液",
+     "浓硫酸-硝酸洗涤液",
+     "氢氧化钠或碳酸氢钠稀溶液"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.浓硫酸-硝酸洗涤液。"
+   },
+   {
+    "type": "single",
+    "stem": "采用熏蒸法灭菌，熏蒸过程至少密闭保持多长时间？",
+    "options": [
+     "12h",
+     "24h",
+     "6h",
+     "8h"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.12h。"
+   },
+   {
+    "type": "single",
+    "stem": "使用高压灭菌器时，以下哪个要求是不必要的",
+    "options": [
+     "灭菌器腔内装载要松散，以便蒸汽作用均匀",
+     "必须穿防护服和戴手套",
+     "灭菌器的排水过滤器应经常拆下清洗",
+     "待温度降至80℃以下时才能打开高压灭菌器"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.必须穿防护服和戴手套。"
+   },
+   {
+    "type": "single",
+    "stem": "采用哪种方法对受污染的移液管消毒灭菌后，再用自来水冲洗及去离子水冲净？",
+    "options": [
+     "适宜的消毒剂中浸泡和高压灭菌锅中",
+     "高压消毒锅中",
+     "适宜的消毒剂中浸泡",
+     "肥皂水中浸泡"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.适宜的消毒剂中浸泡和高压灭菌锅中。"
+   },
+   {
+    "type": "single",
+    "stem": "紫外线消毒方便实用，紫外灯可以是固定式，也可以是活动式的，但离被照射物不应超过多少距离？",
+    "options": [
+     "1.2m",
+     "2m",
+     "2.2m",
+     "3.2m"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.1.2m。"
+   },
+   {
+    "type": "single",
+    "stem": "恒温培养箱的使用最高温度为",
+    "options": [
+     "60℃",
+     "100℃",
+     "45℃",
+     "80℃"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.60℃。"
+   },
+   {
+    "type": "single",
+    "stem": "如果在微生物实验中出现意外事故（如菌种管打破等），应立即用什么来清洁桌面、洗手等，及时杀灭细菌和病毒，避免污染面扩大？",
+    "options": [
+     "用消毒剂（84消毒剂）",
+     "用普通自来水",
+     "用纯净水",
+     "乙醇"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.用消毒剂（84消毒剂）。"
+   },
+   {
+    "type": "single",
+    "stem": "生物入侵是指",
+    "options": [
+     "本地物种的自然扩散",
+     "外来物种被人为引入后，对本地生态系统造成危害",
+     "本地物种数量的自然增加",
+     "外来物种在本地自然形成的新种群"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.外来物种被人为引入后，对本地生态系统造成危害。"
+   },
+   {
+    "type": "single",
+    "stem": "以下哪种动物是澳大利亚的入侵物种，并对当地生态系统造成了严重影响？",
+    "options": [
+     "袋鼠",
+     "考拉",
+     "兔子",
+     "鸵鸟"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.兔子。"
+   },
+   {
+    "type": "single",
+    "stem": "关于生物入侵的防控，以下哪项说法是错误的？",
+    "options": [
+     "应加强对外来物种的监测和预警",
+     "应严格控制外来物种的引进",
+     "一旦发现入侵物种，应立即采取根除措施",
+     "以通过生物防治等方法来控制入侵物种的扩散"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.一旦发现入侵物种，应立即采取根除措施。"
+   },
+   {
+    "type": "single",
+    "stem": "哪种外来植物因其强大的繁殖能力和适应性，在我国多地形成“绿色污染”？",
+    "options": [
+     "加拿大一枝黄花",
+     "仙人掌",
+     "玫瑰",
+     "菊花"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.加拿大一枝黄花。"
+   },
+   {
+    "type": "single",
+    "stem": "哪种外来动物因其强大的掘土能力和对植被的破坏，被列为我国首批外来入侵物种？",
+    "options": [
+     "非洲大蜗牛",
+     "火蚁",
+     "食人鲳",
+     "巴西龟"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.火蚁。"
+   },
+   {
+    "type": "single",
+    "stem": "哪种外来植物因其快速生长和遮阴效果，导致林下植被无法生长，严重影响生态系统多样性？",
+    "options": [
+     "空心莲子草",
+     "薇甘菊",
+     "水葫芦",
+     "互花米草"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.薇甘菊。"
+   },
+   {
+    "type": "multi",
+    "stem": "转基因是一项新技术，也是一个新产业，具有广阔发展前景。对这个问题，习总书记强调要",
+    "options": [
+     "确保安全",
+     "大胆创新",
+     "自主创新",
+     "坚持不懈"
+    ],
+    "answer": "AC",
+    "explain": "正确答案为 A.确保安全；C.自主创新。"
+   },
+   {
+    "type": "multi",
+    "stem": "生物入侵的途径有",
+    "options": [
+     "无意传播",
+     "人为传播",
+     "自然入侵",
+     "有意引进"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.无意传播；B.人为传播；C.自然入侵；D.有意引进。"
+   },
+   {
+    "type": "multi",
+    "stem": "一下哪些不是入侵生物（）？",
+    "options": [
+     "紫茎泽兰",
+     "水杉",
+     "互米花草",
+     "江豚"
+    ],
+    "answer": "BD",
+    "explain": "正确答案为 B.水杉；D.江豚。"
+   },
+   {
+    "type": "multi",
+    "stem": "入侵生物风险评估需要遵循的原则",
+    "options": [
+     "透明、公开和非歧视原则",
+     "尽量减小不利因素原则",
+     "预先防范原则",
+     "逐步评估原则"
+    ],
+    "answer": "CD",
+    "explain": "正确答案为 C.预先防范原则；D.逐步评估原则。"
+   },
+   {
+    "type": "multi",
+    "stem": "入侵生物的疫区防治方法有",
+    "options": [
+     "人工防除",
+     "生物防治",
+     "物理防治",
+     "化学防治"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.人工防除；B.生物防治；C.物理防治；D.化学防治。"
+   },
+   {
+    "type": "multi",
+    "stem": "食品安全的影响因素包括",
+    "options": [
+     "食品加工原辅料的安全性",
+     "生产加工过程",
+     "成品的贮藏和运输",
+     "食品销售中的污染"
+    ],
+    "answer": "ABC",
+    "explain": "正确答案为 A.食品加工原辅料的安全性；B.生产加工过程；C.成品的贮藏和运输。"
+   },
+   {
+    "type": "multi",
+    "stem": "生物战剂包括",
+    "options": [
+     "细菌",
+     "真菌",
+     "病毒",
+     "毒素"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.细菌；B.真菌；C.病毒；D.毒素。"
+   },
+   {
+    "type": "multi",
+    "stem": "生物恐怖袭击的方式",
+    "options": [
+     "污染水源或食物",
+     "气溶胶扩散",
+     "生物入侵",
+     "媒介传播"
+    ],
+    "answer": "ABD",
+    "explain": "正确答案为 A.污染水源或食物；B.气溶胶扩散；D.媒介传播。"
+   },
+   {
+    "type": "multi",
+    "stem": "什么情况下可能发生了生物恐怖袭击",
+    "options": [
+     "事件区发现不明粉末或液体，遗弃的容器和面具或大量昆虫。",
+     "微生物恐怖袭击后48~72小时或毒素恐怖袭击几分钟至几小时，出现规模性的人员伤亡。",
+     "在现场人员中出现大量相同的临床病例，在一个地理区域出现本来没有或极其罕见异常的疾病。",
+     "在流行区域发生异常流行病。"
+    ],
+    "answer": "ABC",
+    "explain": "正确答案为 A.事件区发现不明粉末或液体，遗弃的容器和面具或大量昆虫。；B.微生物恐怖袭击后48~72小时或毒素恐怖袭击几分钟至几小时，出现规模性的人员伤亡。；C.在现场人员中出现大量相同的临床病例，在一个地理区域出现本来没有或极其罕见异常的疾病。。"
+   },
+   {
+    "type": "multi",
+    "stem": "病原微生物生物安全实验室建立原则",
+    "options": [
+     "使用方便",
+     "安全首位",
+     "科学合理",
+     "预防为主"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.使用方便；B.安全首位；C.科学合理；D.预防为主。"
+   },
+   {
+    "type": "multi",
+    "stem": "实验室生物安全防护的内容包括",
+    "options": [
+     "个人防护",
+     "设备和环境安全",
+     "操作规程",
+     "应急预案"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.个人防护；B.设备和环境安全；C.操作规程；D.应急预案。"
+   },
+   {
+    "type": "multi",
+    "stem": "对人类而言，下列那种情况属于生物威胁的来源？",
+    "options": [
+     "各种致病微生物、转基因生物",
+     "外来生物入侵",
+     "工厂烟囱排放的空气污染",
+     "生物恐怖事件"
+    ],
+    "answer": "ABD",
+    "explain": "正确答案为 A.各种致病微生物、转基因生物；B.外来生物入侵；D.生物恐怖事件。"
+   },
+   {
+    "type": "multi",
+    "stem": "关于实验室冰箱和速冻器的使用和维护，正确的是",
+    "options": [
+     "要定期除霜和清扫",
+     "保存在冰箱里的容器，都应有标签",
+     "无标签材料，经回忆确定标本性质后，可继续再用",
+     "一般严禁将易燃液体保存在冰箱"
+    ],
+    "answer": "ABD",
+    "explain": "正确答案为 A.要定期除霜和清扫；B.保存在冰箱里的容器，都应有标签；D.一般严禁将易燃液体保存在冰箱。"
+   },
+   {
+    "type": "multi",
+    "stem": "实验室内感染源控制方式包括",
+    "options": [
+     "通过物理防护的“围堵”来避免操作人员与微生物的直接接触",
+     "将感染性物质的操作置于密闭、负压状态的工作环境，使感染性物质和人员隔离",
+     "将隔离设备排出的气体进行高效过滤，防止感染性物质向环境扩散",
+     "实现内部的污水、废物等带出实验室"
+    ],
+    "answer": "ABC",
+    "explain": "正确答案为 A.通过物理防护的“围堵”来避免操作人员与微生物的直接接触；B.将感染性物质的操作置于密闭、负压状态的工作环境，使感染性物质和人员隔离；C.将隔离设备排出的气体进行高效过滤，防止感染性物质向环境扩散。"
+   },
+   {
+    "type": "judge",
+    "stem": "生物安全指生物性的传染媒介通过直接感染或间接破坏环境而导致对人类及有益生物的真实或者潜在的危险，以及对其所采取的一系列有效预防和控制措施。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "基因技术突破了物种间遗传物质的障碍，也使得人们能够从遗传层面进行新的设计和创造，在童憬这一技术为人类带来各种成果和惊喜的同时，无需考虑转基因的潜在风险、安全性问题。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "入侵物种指通过人类有意无意的活动引入的一个非本地的物种，在当地的生态系统中形成自我维持和再生能力，并对其生态系统造成明显的损害或影响。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "物种入侵经过：引入和逃逸期、种群建立期和扩散期。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "入侵物种疫情的监测分为检疫监测和环境调查两个方面。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "食品的安全性分为绝对安全和相对安全。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "生物武器是以生物战剂杀伤有生力量和破坏植物生长的各种武器、器材的总称。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "生物安全实验室可分为三个等级。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "生物安全柜可分为三个等级。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   }
+  ]
+ },
+ {
+  "id": "nutrition",
+  "name": "营养与食品卫生",
+  "icon": "🥗",
+  "questions": [
+   {
+    "type": "single",
+    "stem": "公共营养的特点不包括以下哪项？",
+    "options": [
+     "宏观性",
+     "强制性",
+     "社会性",
+     "多学科性"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.强制性。"
+   },
+   {
+    "type": "single",
+    "stem": "按照中国居民平衡膳食宝塔的要求，每天鱼、禽、肉、蛋等动物性食物的摄入量应为",
+    "options": [
+     "25～30g",
+     "40～75g",
+     "75～120g",
+     "120～200g"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.120～200g。"
+   },
+   {
+    "type": "single",
+    "stem": "按照中国成人 BMI 标准，BMI≥28.0 属于",
+    "options": [
+     "消瘦",
+     "正常",
+     "超重",
+     "肥胖"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.肥胖。"
+   },
+   {
+    "type": "single",
+    "stem": "下列牛乳和母乳比较中正确的陈述是",
+    "options": [
+     "牛乳的乳糖含量低于母乳",
+     "牛乳的钙含量低于母乳",
+     "牛乳的酪蛋白含量低于母乳",
+     "牛乳的脂肪含量低于母乳"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.牛乳的乳糖含量低于母乳。"
+   },
+   {
+    "type": "single",
+    "stem": "肠内营养的绝对禁忌症是",
+    "options": [
+     "胃肠痿",
+     "肠道梗阻",
+     "严重应激状态",
+     "急性胰腺炎"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.肠道梗阻。"
+   },
+   {
+    "type": "single",
+    "stem": "肥胖发生的根本原因是",
+    "options": [
+     "遗传因素",
+     "能量摄入大于能量消耗",
+     "体力活动缺乏",
+     "膳食结构不合理"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.能量摄入大于能量消耗。"
+   },
+   {
+    "type": "single",
+    "stem": "WHO 建议的中心型肥胖判定标准中，男性腰围应≥",
+    "options": [
+     "85cm",
+     "90cm",
+     "102cm",
+     "110cm"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.102cm。"
+   },
+   {
+    "type": "single",
+    "stem": "糖尿病营养治疗的首要原则是",
+    "options": [
+     "限制碳水化合物摄入",
+     "合理控制总能量",
+     "限制脂肪摄入",
+     "增加膳食纤维摄入"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.合理控制总能量。"
+   },
+   {
+    "type": "single",
+    "stem": "高血压患者每人每日食盐摄入量应不超过",
+    "options": [
+     "4g",
+     "5g",
+     "6g",
+     "8g"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.6g。"
+   },
+   {
+    "type": "single",
+    "stem": "急性期痛风患者嘌呤摄入量应低于",
+    "options": [
+     "100mg/d",
+     "150mg/d",
+     "200mg/d",
+     "250mg/d"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.150mg/d。"
+   },
+   {
+    "type": "single",
+    "stem": "食品污染中，黄曲霉毒素最易污染的食品是",
+    "options": [
+     "玉米、花生",
+     "小麦、大米",
+     "蔬菜、水果",
+     "鱼、肉"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.玉米、花生。"
+   },
+   {
+    "type": "single",
+    "stem": "黄曲霉毒素毒性顺序正确的是",
+    "options": [
+     "B1＞M1＞G1＞B2＞M2",
+     "M1＞B1＞G1＞M2＞B2",
+     "G1＞B1＞M1＞B2＞M2",
+     "B2＞B1＞M1＞G1＞M2"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.B1＞M1＞G1＞B2＞M2。"
+   },
+   {
+    "type": "single",
+    "stem": "菌落总数的卫生学意义不包括",
+    "options": [
+     "食品清洁状态的标志",
+     "预测食品耐保藏性",
+     "反映食品腐败变质程度",
+     "指示肠道致病菌污染"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.指示肠道致病菌污染。"
+   },
+   {
+    "type": "single",
+    "stem": "粮豆的安全水分含量中，谷类应为",
+    "options": [
+     "10%～13%",
+     "12%～14%",
+     "14%～16%",
+     "16%～18%"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.12%～14%。"
+   },
+   {
+    "type": "single",
+    "stem": "不属于人畜共患传染病的是",
+    "options": [
+     "口蹄疫",
+     "猪蓝耳病",
+     "猪瘟",
+     "牛结核病"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.猪蓝耳病。"
+   },
+   {
+    "type": "single",
+    "stem": "异黄酮和木聚素属于多酚类物质，但是从生物学作用上讲，它们也属于",
+    "options": [
+     "硫化物",
+     "植物凝血素",
+     "植物雌激素",
+     "芥子油甙"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.植物雌激素。"
+   },
+   {
+    "type": "single",
+    "stem": "大豆中的蛋白质含量",
+    "options": [
+     "15~20%",
+     "50~60%",
+     "10~15%",
+     "35~40%"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.35~40%。"
+   },
+   {
+    "type": "single",
+    "stem": "谷类食品中主要缺少的必需氨基酸是",
+    "options": [
+     "蛋氨酸",
+     "赖氨酸",
+     "色氨酸",
+     "亮氨酸"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.赖氨酸。"
+   },
+   {
+    "type": "single",
+    "stem": "小于6月龄的婴儿宜选用蛋白质含量（ ）的配方奶粉",
+    "options": [
+     "<12%",
+     "12~18%",
+     "18~25%",
+     ">25%"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.12~18%。"
+   },
+   {
+    "type": "single",
+    "stem": "妊娠期妇女叶酸缺乏易导致胎儿",
+    "options": [
+     "缺铁性贫血",
+     "神经管畸形",
+     "先天性心脏病",
+     "低出生体重"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.神经管畸形。"
+   },
+   {
+    "type": "single",
+    "stem": "营养学中，必需脂肪酸是指",
+    "options": [
+     "人体不能合成，必须从食物中获得的脂肪酸",
+     "人体能合成，但合成速度不足的脂肪酸",
+     "对人体健康有益的脂肪酸",
+     "饱和脂肪酸"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.人体不能合成，必须从食物中获得的脂肪酸。"
+   },
+   {
+    "type": "single",
+    "stem": "维生素 D 缺乏可导致的疾病不包括",
+    "options": [
+     "佝偻病",
+     "骨质软化症",
+     "坏血病",
+     "骨质疏松症"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.坏血病。"
+   },
+   {
+    "type": "single",
+    "stem": "促进铁吸收的因素是",
+    "options": [
+     "植酸",
+     "草酸",
+     "维生素 C",
+     "膳食纤维"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.维生素 C。"
+   },
+   {
+    "type": "single",
+    "stem": "最常见的食物中毒类型是",
+    "options": [
+     "细菌性食物中毒",
+     "真菌毒素食物中毒",
+     "有毒动植物食物中毒",
+     "化学性食物中毒"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.细菌性食物中毒。"
+   },
+   {
+    "type": "single",
+    "stem": "沙门菌食物中毒的主要污染食品是",
+    "options": [
+     "植物性食品",
+     "动物性食品",
+     "发酵食品",
+     "腌制食品"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.动物性食品。"
+   },
+   {
+    "type": "single",
+    "stem": "计算蛋白质生物价的公式是",
+    "options": [
+     "（储留氮 / 吸收氮）×100",
+     "（吸收氮 / 储留氮）×100",
+     "（储留氮 / 食物氮）×100",
+     "（吸收氮 / 食物氮）×100"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.（储留氮 / 吸收氮）×100。"
+   },
+   {
+    "type": "single",
+    "stem": "膳食纤维的生理功能不包括",
+    "options": [
+     "增强肠道功能",
+     "控制体重",
+     "升高血糖",
+     "降低血胆固醇"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.升高血糖。"
+   },
+   {
+    "type": "single",
+    "stem": "罐头食品的 “胖听” 中，禁止食用的是",
+    "options": [
+     "物理性胖听",
+     "化学性胖听",
+     "生物性胖听",
+     "以上均不可食用"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.生物性胖听。"
+   },
+   {
+    "type": "single",
+    "stem": "转基因食品的主要卫生学问题不包括",
+    "options": [
+     "过敏反应",
+     "毒性作用",
+     "营养成分改变",
+     "口感变差"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.口感变差。"
+   },
+   {
+    "type": "single",
+    "stem": "为适应婴儿消化系统的特点，避免食物过敏，婴儿首先添加的辅食种类是",
+    "options": [
+     "蛋类",
+     "谷类",
+     "豆类",
+     "肉类"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.谷类。"
+   },
+   {
+    "type": "single",
+    "stem": "临床营养中，低蛋白膳食的蛋白质摄入量应为",
+    "options": [
+     "20～40g/d",
+     "40～60g/d",
+     "60～80g/d",
+     "80～100g/d"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.20～40g/d。"
+   },
+   {
+    "type": "single",
+    "stem": "动脉粥样硬化性心脏病的营养治疗中，脂肪供能比应控制在",
+    "options": [
+     "10%～15%",
+     "20%～25%",
+     "25%～30%",
+     "30%～35%"
+    ],
+    "answer": "B",
+    "explain": "正确答案为 B.20%～25%。"
+   },
+   {
+    "type": "single",
+    "stem": "食品接触用塑料的主要卫生问题是",
+    "options": [
+     "重金属迁移",
+     "微生物污染",
+     "低分子化合物迁移",
+     "异味"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.低分子化合物迁移。"
+   },
+   {
+    "type": "single",
+    "stem": "蔬菜、水果储存的适宜温度约为",
+    "options": [
+     "0℃",
+     "4℃",
+     "10℃",
+     "15℃"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.10℃。"
+   },
+   {
+    "type": "single",
+    "stem": "植物雌激素的作用特点是",
+    "options": [
+     "仅具有雌激素作用",
+     "仅具有抗雌激素作用",
+     "既有雌激素作用，又有抗雌激素作用",
+     "无生物学活性"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.既有雌激素作用，又有抗雌激素作用。"
+   },
+   {
+    "type": "single",
+    "stem": "对蛋类营养价值描述错误的是",
+    "options": [
+     "蛋类含蛋白质一般在10%以上",
+     "蛋清中含脂肪极少，98%的脂肪都在蛋黄内",
+     "蛋黄是磷脂的良好食物来源",
+     "蛋黄中富含铁，其生物利用率也很高"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.蛋黄中富含铁，其生物利用率也很高。"
+   },
+   {
+    "type": "single",
+    "stem": "维生素 B2 缺乏的典型症状是",
+    "options": [
+     "脂溢性皮炎",
+     "周围神经炎",
+     "牙龈出血",
+     "夜盲症"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.脂溢性皮炎。"
+   },
+   {
+    "type": "single",
+    "stem": "被认为是动脉粥样硬化发生的独立危险因素的脂蛋白是",
+    "options": [
+     "CM",
+     "HDL",
+     "VLDL",
+     "ox-LDL"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.ox-LDL。"
+   },
+   {
+    "type": "single",
+    "stem": "膳食营养素参考摄入量中，RNI 与 EAR 的关系是",
+    "options": [
+     "RNI=EAR+2SD",
+     "RNI=EAR-2SD",
+     "RNI=1.1EAR",
+     "RNI=0.9EAR"
+    ],
+    "answer": "A",
+    "explain": "正确答案为 A.RNI=EAR+2SD。"
+   },
+   {
+    "type": "single",
+    "stem": "粮豆储存中，防止真菌污染的关键是控制",
+    "options": [
+     "温度",
+     "湿度",
+     "氧气",
+     "水分活度"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.水分活度。"
+   },
+   {
+    "type": "single",
+    "stem": "中国营养学会建议乳母钙的适宜摄入量（AI）为",
+    "options": [
+     "800mg/d",
+     "1000mg/d",
+     "1200mg/d",
+     "1500mg/d"
+    ],
+    "answer": "C",
+    "explain": "正确答案为 C.1200mg/d。"
+   },
+   {
+    "type": "single",
+    "stem": "在糖尿病的诊断中，OGTT试验的2h血糖水平应大于等于",
+    "options": [
+     "7.1mmol/L",
+     "8.1mmol/L",
+     "10.1mmol/L",
+     "11.1mmol/L"
+    ],
+    "answer": "D",
+    "explain": "正确答案为 D.11.1mmol/L。"
+   },
+   {
+    "type": "multi",
+    "stem": "公共营养的工作内容包括",
+    "options": [
+     "营养调查",
+     "营养监测",
+     "制定膳食指南",
+     "营养立法"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.营养调查；B.营养监测；C.制定膳食指南；D.营养立法。"
+   },
+   {
+    "type": "multi",
+    "stem": "可作为参考蛋白的是",
+    "options": [
+     "醇溶蛋白",
+     "酪蛋白",
+     "鸡蛋蛋白",
+     "鱼肉蛋白"
+    ],
+    "answer": "BC",
+    "explain": "正确答案为 B.酪蛋白；C.鸡蛋蛋白。"
+   },
+   {
+    "type": "multi",
+    "stem": "机体内碳水化合物的功能包括",
+    "options": [
+     "贮存和提供能量",
+     "节约蛋白质作用",
+     "维持渗透压作用",
+     "抗生酮作用"
+    ],
+    "answer": "ABD",
+    "explain": "正确答案为 A.贮存和提供能量；B.节约蛋白质作用；D.抗生酮作用。"
+   },
+   {
+    "type": "multi",
+    "stem": "食品污染按性质可分为",
+    "options": [
+     "生物性污染",
+     "化学性污染",
+     "物理性污染",
+     "内源性污染"
+    ],
+    "answer": "ABC",
+    "explain": "正确答案为 A.生物性污染；B.化学性污染；C.物理性污染。"
+   },
+   {
+    "type": "multi",
+    "stem": "粮豆的主要卫生问题包括",
+    "options": [
+     "真菌及其毒素污染",
+     "农药残留",
+     "仓储害虫",
+     "掺杂掺假"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.真菌及其毒素污染；B.农药残留；C.仓储害虫；D.掺杂掺假。"
+   },
+   {
+    "type": "multi",
+    "stem": "植物化学物的生理功能包括",
+    "options": [
+     "抗癌作用",
+     "抗氧化作用",
+     "免疫调节作用",
+     "降胆固醇作用"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.抗癌作用；B.抗氧化作用；C.免疫调节作用；D.降胆固醇作用。"
+   },
+   {
+    "type": "multi",
+    "stem": "大豆的抗营养因素包括",
+    "options": [
+     "PI",
+     "豆腥味",
+     "胀气因子",
+     "皂甙"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.PI；B.豆腥味；C.胀气因子；D.皂甙。"
+   },
+   {
+    "type": "multi",
+    "stem": "不应增加膳食纤维摄入的疾病是",
+    "options": [
+     "高脂血症",
+     "骨质疏松",
+     "缺铁性贫血",
+     "糖尿病"
+    ],
+    "answer": "BC",
+    "explain": "正确答案为 B.骨质疏松；C.缺铁性贫血。"
+   },
+   {
+    "type": "multi",
+    "stem": "根据对人体的致病能力可将污染食品的微生物分为",
+    "options": [
+     "致病性微生物",
+     "间接致病微生物",
+     "相对致病微生物",
+     "非致病性微生物"
+    ],
+    "answer": "ACD",
+    "explain": "正确答案为 A.致病性微生物；C.相对致病微生物；D.非致病性微生物。"
+   },
+   {
+    "type": "multi",
+    "stem": "细菌性食物中毒的流行病学特点包括",
+    "options": [
+     "病程短，病死率低",
+     "7～9 月高发",
+     "以动物性食品为主",
+     "最常见的食物中毒类型"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.病程短，病死率低；B.7～9 月高发；C.以动物性食品为主；D.最常见的食物中毒类型。"
+   },
+   {
+    "type": "multi",
+    "stem": "膳食脂肪酸对血脂的影响包括",
+    "options": [
+     "饱和脂肪酸升高血胆固醇",
+     "单不饱和脂肪酸降低血胆固醇",
+     "多不饱和脂肪酸降低血胆固醇",
+     "反式脂肪酸升高 LDL-C"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.饱和脂肪酸升高血胆固醇；B.单不饱和脂肪酸降低血胆固醇；C.多不饱和脂肪酸降低血胆固醇；D.反式脂肪酸升高 LDL-C。"
+   },
+   {
+    "type": "multi",
+    "stem": "评价食品卫生质量的细菌污染指标包括",
+    "options": [
+     "细菌菌相",
+     "菌落总数",
+     "细菌种类",
+     "大肠菌群"
+    ],
+    "answer": "BD",
+    "explain": "正确答案为 B.菌落总数；D.大肠菌群。"
+   },
+   {
+    "type": "multi",
+    "stem": "大蒜几乎含有人体所需的所有必需氨基酸，其中含量较高的是",
+    "options": [
+     "蛋氨酸",
+     "半胱氨酸",
+     "组氨酸",
+     "赖氨酸"
+    ],
+    "answer": "BCD",
+    "explain": "正确答案为 B.半胱氨酸；C.组氨酸；D.赖氨酸。"
+   },
+   {
+    "type": "multi",
+    "stem": "蔬菜、水果的主要卫生问题包括",
+    "options": [
+     "细菌及寄生虫污染",
+     "农药残留",
+     "硝酸盐和亚硝酸盐污染",
+     "重金属污染"
+    ],
+    "answer": "ABCD",
+    "explain": "正确答案为 A.细菌及寄生虫污染；B.农药残留；C.硝酸盐和亚硝酸盐污染；D.重金属污染。"
+   },
+   {
+    "type": "judge",
+    "stem": "中国营养学会推荐我国居民的碳水化合物的膳食供应量应占总能量的45~55%。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "肠外营养的首选适应症是胃肠道功能正常但摄入不足的患者。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "低嘌呤膳食适用于高脂血症患者。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "肥胖度≥10% 为超重，20%～29% 为轻度肥胖。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "黄曲霉毒素对肝脏有特殊亲和性，具有强致癌性。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "粮豆的安全水分含量中，豆类应控制在 12%～14%。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "婴幼儿和青少年的蛋白质代谢状况应维持在氮平衡。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "大豆蛋白质的氨基酸组成接近人体需要，属于优质蛋白质。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "婴幼儿配方奶粉可以完全替代母乳。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "维生素 D 属于水溶性维生素，过量摄入易中毒。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "食物中毒属于传染性疾病，可在人与人之间传播。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "F",
+    "explain": "本题说法错误。"
+   },
+   {
+    "type": "judge",
+    "stem": "膳食营养素参考摄入量中，AI 是以健康人群为观察对象，通过营养素摄入量调查得出。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   },
+   {
+    "type": "judge",
+    "stem": "罐头食品的 “平酸腐败” 表现为内容物酸度增加，外观正常。",
+    "options": [
+     "正确",
+     "错误"
+    ],
+    "answer": "T",
+    "explain": "本题说法正确。"
+   }
+  ]
+ }
+];
+
+'use strict';
+
+// ====================== error catcher ======================
+  function showError(msg){
+    var box = document.getElementById('errorBox');
+    if(!box) return;
+    box.style.display = 'block';
+    box.textContent = '⚠️ ' + msg;
+  }
+  window.onerror = function(msg, src, line){
+    showError('发生错误: ' + msg + (line ? ' (行 ' + line + ')' : ''));
+    return false;
+  };
+
+  // ====================== constants ======================
+  var TITLES = ['医学小白','初入医门','杏林新秀','妙手仁心','医界泰斗'];
+  var TITLE_ICONS = ['🌱','📖','🌿','💚','👑'];
+  var XP_PER_LEVEL = 100;
+
+  var BADGES = [
+    {id:'first',   name:'初次闯关', desc:'完成第一次答题', icon:'🎯'},
+    {id:'combo5',  name:'连击达人', desc:'单轮达成 5 连击', icon:'🔥'},
+    {id:'answer100',name:'百题斩',   desc:'累计答对 100 题', icon:'💯'},
+    {id:'answer500',name:'题库高手', desc:'累计答对 500 题', icon:'🏆'},
+    {id:'streak3', name:'三日之约', desc:'连续签到 3 天', icon:'📅'},
+    {id:'streak7', name:'七日坚持', desc:'连续签到 7 天', icon:'🌟'},
+    {id:'subject', name:'单科通关', desc:'通关任意一个科目', icon:'📚'},
+    {id:'all',     name:'医学全通', desc:'通关全部 7 个科目', icon:'🎓'},
+  ];
+
+  // ====================== state ======================
+  var LS_KEY = 'medquiz_state_v1';
+  var state = {
+    xp: 0,
+    checkin: {last:'', streak:0},
+    maxCombo: 0,
+    records: {}   // key: subjId_idx -> {c:bool, a:string, t:number}
+  };
+
+  function loadState(){
+    try{
+      var raw = localStorage.getItem(LS_KEY);
+      if(raw){
+        var d = JSON.parse(raw);
+        if(d && typeof d === 'object'){
+          state.xp = d.xp||0;
+          state.checkin = d.checkin||{last:'',streak:0};
+          state.maxCombo = d.maxCombo||0;
+          state.records = d.records||{};
+        }
+      }
+    }catch(e){ showError('读取本地存档失败: ' + e.message); }
+  }
+  function saveState(){
+    try{
+      localStorage.setItem(LS_KEY, JSON.stringify(state));
+    }catch(e){ showError('保存本地存档失败: ' + e.message); }
+  }
+
+  function levelOf(xp){ return Math.floor(xp / XP_PER_LEVEL) + 1; }
+  function titleOf(xp){
+    var idx = Math.min(levelOf(xp)-1, TITLES.length-1);
+    return {title:TITLES[idx], icon:TITLE_ICONS[idx]};
+  }
+
+  function todayStr(){
+    var d = new Date();
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  }
+  function yesterdayStr(){
+    var d = new Date(); d.setDate(d.getDate()-1);
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  }
+
+  function recKey(subjId, idx){ return subjId + '_' + idx; }
+
+  function countAnswered(subjId){
+    var n=0;
+    for(var k in state.records){ if(k.indexOf(subjId+'_')===0) n++; }
+    return n;
+  }
+  function countCorrect(subjId){
+    var n=0;
+    for(var k in state.records){ if(k.indexOf(subjId+'_')===0 && state.records[k].c) n++; }
+    return n;
+  }
+  function totalAnswered(){
+    return Object.keys(state.records).length;
+  }
+  function totalCorrect(){
+    var n=0;
+    for(var k in state.records){ if(state.records[k].c) n++; }
+    return n;
+  }
+  function subjectsDoneCount(){
+    var n=0;
+    BANKS.forEach(function(b){
+      if(countAnswered(b.id) >= b.questions.length) n++;
+    });
+    return n;
+  }
+
+  // ====================== helpers ======================
+  function $(id){ return document.getElementById(id); }
+  function esc(s){
+    return String(s==null?'':s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function ringSVG(done, total){
+    var pct = total>0 ? done/total : 0;
+    var r = 16, c = 2*Math.PI*r;
+    var off = c*(1-pct);
+    var color = pct>=1 ? '#5f8a6a' : '#7fa98a';
+    return '<div class="ring" style="width:40px;height:40px;">'+
+      '<svg width="40" height="40" viewBox="0 0 40 40">'+
+      '<circle cx="20" cy="20" r="'+r+'" fill="none" stroke="#e8e4de" stroke-width="5"/>'+
+      '<circle cx="20" cy="20" r="'+r+'" fill="none" stroke="'+color+'" stroke-width="5" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+off+'"/>'+
+      '</svg><div class="ring-txt">'+Math.round(pct*100)+'</div></div>';
+  }
+
+  var toastTimer = null;
+  function toast(msg){
+    var t = $('toast'); if(!t) return;
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 1600);
+  }
+
+  function comboPop(msg){
+    var c = $('comboPop'); if(!c) return;
+    c.textContent = msg;
+    c.classList.remove('show');
+    void c.offsetWidth;
+    c.classList.add('show');
+  }
+
+  // ====================== router ======================
+  var currentScreen = 'home';
+  var currentSubjectId = null;
+
+  function showScreen(name){
+    currentScreen = name;
+    var screens = ['home','subject','quiz','result','wrong','profile'];
+    screens.forEach(function(s){
+      var el = $('screen-'+s);
+      if(el) el.classList.toggle('active', s===name);
+    });
+    var tabbar = $('tabbar');
+    if(tabbar) tabbar.style.display = (name==='quiz'||name==='result') ? 'none' : 'flex';
+    window.scrollTo(0,0);
+  }
+
+  function switchTab(name){
+    var tabs = document.querySelectorAll('.tab');
+    tabs.forEach(function(t){ t.classList.toggle('active', t.getAttribute('data-tab')===name); });
+    if(name==='home'){ renderHome(); showScreen('home'); }
+    else if(name==='wrong'){ renderWrong(); showScreen('wrong'); }
+    else if(name==='profile'){ renderProfile(); showScreen('profile'); }
+  }
+
+  function goHome(){
+    var tabs = document.querySelectorAll('.tab');
+    tabs.forEach(function(t){ t.classList.toggle('active', t.getAttribute('data-tab')==='home'); });
+    renderHome(); showScreen('home');
+  }
+
+  // ====================== home ======================
+  function renderTopbar(){
+    var t = titleOf(state.xp);
+    var lv = levelOf(state.xp);
+    var inLv = state.xp % XP_PER_LEVEL;
+    $('home-avatar').textContent = t.icon;
+    $('home-level').textContent = 'Lv.'+lv+' '+t.title;
+    $('home-xp').textContent = state.xp + ' XP';
+    $('home-xp-fill').style.width = inLv + '%';
+  }
+
+  function renderCheckin(){
+    var b = $('btn-checkin');
+    var today = todayStr();
+    if(state.checkin.last === today){
+      b.textContent = '✅ 已签到 '+state.checkin.streak+'天';
+      b.classList.add('done');
+    }else{
+      b.textContent = '📅 签到';
+      b.classList.remove('done');
+    }
+  }
+
+  function renderHome(){
+    renderTopbar();
+    renderCheckin();
+    var html = '';
+    BANKS.forEach(function(b){
+      var done = countAnswered(b.id);
+      var total = b.questions.length;
+      html += '<div class="subject-card" onclick="openSubject(\''+b.id+'\')">'+
+        '<div class="icon">'+b.icon+'</div>'+
+        '<div class="name">'+esc(b.name)+'</div>'+
+        '<div class="cnt">'+total+' 题</div>'+
+        ringSVG(done,total)+
+        '</div>';
+    });
+    $('home-grid').innerHTML = html;
+  }
+
+  function openSubject(id){
+    currentSubjectId = id;
+    var b = bankById(id);
+    if(!b) return;
+    $('subject-icon').textContent = b.icon;
+    $('subject-name').textContent = b.name;
+    var done = countAnswered(id);
+    $('subject-progress').textContent = done+'/'+b.questions.length+' 题已做';
+
+    var wrongN = countWrongIn(b.id);
+    var unN = b.questions.length - done;
+    var modes = [
+      {icon:'📖', name:'顺序练习', desc:'按顺序逐题练习', mode:'seq'},
+      {icon:'🎲', name:'随机练习', desc:'题目随机打乱', mode:'rand'},
+      {icon:'🆕', name:'未做题目', desc: unN+' 道未做', mode:'un'},
+      {icon:'🔁', name:'错题重做', desc: wrongN+' 道错题', mode:'wrong'},
+    ];
+    var mhtml = '';
+    modes.forEach(function(m){
+      mhtml += '<div class="mode-card" onclick="startQuiz(\''+id+'\',\''+m.mode+'\')">'+
+        '<div class="m-icon">'+m.icon+'</div>'+
+        '<div class="m-name">'+esc(m.name)+'</div>'+
+        '<div class="m-desc">'+esc(m.desc)+'</div></div>';
+    });
+    $('subject-modes').innerHTML = mhtml;
+    showScreen('subject');
+  }
+
+  // ====================== wrong book ======================
+  function countWrongIn(subjId){
+    var n=0;
+    for(var k in state.records){ if(k.indexOf(subjId+'_')===0 && state.records[k].c===false) n++; }
+    return n;
+  }
+
+  function wrongList(){
+    var list = [];
+    BANKS.forEach(function(b){
+      b.questions.forEach(function(q, idx){
+        var r = state.records[recKey(b.id, idx)];
+        if(r && r.c === false) list.push({subj:b, q:q, idx:idx, r:r});
+      });
+    });
+    return list;
+  }
+
+  function renderWrong(){
+    var list = wrongList();
+    $('wrong-count').textContent = '共 '+list.length+' 道错题';
+    if(!list.length){
+      $('wrong-list').innerHTML = '<div class="card" style="text-align:center; padding:36px 18px; color:var(--muted);"><div style="font-size:40px;">🎉</div><div style="margin-top:8px;">太棒了，暂无错题！</div></div>';
+      return;
+    }
+    var html = '';
+    list.forEach(function(it){
+      var ansTxt = it.q.type==='judge' ? (it.q.answer==='T'?'正确':'错误') : it.q.answer;
+      html += '<div class="w-item" onclick="reviewWrong(\''+it.subj.id+'\','+it.idx+')">'+
+        '<div class="w-stem">'+esc(it.q.stem)+'</div>'+
+        '<div class="w-meta"><span class="pill tag-'+(it.q.type==='multi'?'multi':(it.q.type==='judge'?'judge':'single'))+'">'+typeName(it.q.type)+'</span>'+
+        '<span class="w-ans">✓ '+esc(ansTxt)+'</span></div></div>';
+    });
+    $('wrong-list').innerHTML = html;
+  }
+
+  function typeName(t){ return t==='single'?'单选':(t==='multi'?'多选':'判断'); }
+
+  function clearWrong(){
+    var list = wrongList();
+    if(!list.length){ toast('没有错题可清空'); return; }
+    if(!confirm('确定清空全部 '+list.length+' 道错题吗？')) return;
+    list.forEach(function(it){ delete state.records[recKey(it.subj.id, it.idx)]; });
+    saveState();
+    renderWrong();
+    toast('已清空错题');
+  }
+
+  function reviewWrong(subjId, idx){
+    var b = bankById(subjId); if(!b) return;
+    var q = b.questions[idx]; if(!q) return;
+    // enter a single-question quiz for review
+    startQuizAt(subjId, [idx]);
+  }
+
+  // ====================== profile ======================
+  function renderProfile(){
+    var t = titleOf(state.xp);
+    var lv = levelOf(state.xp);
+    var inLv = state.xp % XP_PER_LEVEL;
+    $('profile-avatar').textContent = t.icon;
+    $('profile-title').textContent = t.title;
+    $('profile-sub').textContent = 'Lv.'+lv+' · 累计 '+state.xp+' XP';
+    $('profile-xp-fill').style.width = inLv+'%';
+    $('stat-answered').textContent = totalAnswered();
+    $('stat-correct').textContent = totalCorrect();
+    $('stat-streak').textContent = state.checkin.streak;
+
+    var earned = earnedBadges();
+    var html = '';
+    BADGES.forEach(function(b){
+      var has = earned[b.id];
+      html += '<div class="badge'+(has?' earned':'')+'">'+
+        '<div class="b-icon">'+b.icon+'</div>'+
+        '<div class="b-name">'+esc(b.name)+'</div>'+
+        '<div class="b-desc">'+esc(b.desc)+'</div></div>';
+    });
+    $('badge-grid').innerHTML = html;
+  }
+
+  function earnedBadges(){
+    var s = {
+      totalAnswered: totalAnswered(),
+      totalCorrect: totalCorrect(),
+      maxCombo: state.maxCombo,
+      streak: state.checkin.streak,
+      subjectsDone: subjectsDoneCount(),
+    };
+    var map = {};
+    BADGES.forEach(function(b){
+      var ok = false;
+      if(b.id==='first') ok = s.totalAnswered>=1;
+      else if(b.id==='combo5') ok = s.maxCombo>=5;
+      else if(b.id==='answer100') ok = s.totalCorrect>=100;
+      else if(b.id==='answer500') ok = s.totalCorrect>=500;
+      else if(b.id==='streak3') ok = s.streak>=3;
+      else if(b.id==='streak7') ok = s.streak>=7;
+      else if(b.id==='subject') ok = s.subjectsDone>=1;
+      else if(b.id==='all') ok = s.subjectsDone>=BANKS.length;
+      map[b.id] = ok;
+    });
+    return map;
+  }
+
+  // ====================== check-in ======================
+  function checkin(){
+    var today = todayStr();
+    if(state.checkin.last === today){
+      toast('今天已经签过到啦，明天再来吧');
+      return;
+    }
+    var streak = (state.checkin.last === yesterdayStr()) ? state.checkin.streak+1 : 1;
+    state.checkin.last = today;
+    state.checkin.streak = streak;
+    var bonus = 10 + Math.min(streak, 30);
+    addXP(bonus, false);
+    saveState();
+    renderCheckin();
+    renderTopbar();
+    toast('签到成功！连续 '+streak+' 天，+'+bonus+' XP');
+  }
+
+  // ====================== quiz engine ======================
+  var quiz = null;
+
+  function bankById(id){
+    for(var i=0;i<BANKS.length;i++) if(BANKS[i].id===id) return BANKS[i];
+    return null;
+  }
+
+  function buildQuestionList(subjId, mode){
+    var b = bankById(subjId);
+    var idxs = [];
+    for(var i=0;i<b.questions.length;i++){
+      var r = state.records[recKey(subjId,i)];
+      if(mode==='un' && r) continue;
+      if(mode==='wrong' && (!r || r.c!==false)) continue;
+      idxs.push(i);
+    }
+    if(mode==='rand') shuffle(idxs);
+    return idxs;
+  }
+
+  function shuffle(arr){
+    for(var i=arr.length-1;i>0;i--){
+      var j = Math.floor(Math.random()*(i+1));
+      var t=arr[i]; arr[i]=arr[j]; arr[j]=t;
+    }
+    return arr;
+  }
+
+  function startQuiz(subjId, mode){
+    var list = buildQuestionList(subjId, mode);
+    if(!list.length){
+      toast(mode==='wrong' ? '没有错题' : '该模式下没有题目');
+      return;
+    }
+    startQuizAt(subjId, list);
+  }
+
+  function startQuizAt(subjId, list){
+    var b = bankById(subjId);
+    currentSubjectId = subjId;
+    quiz = {
+      subjId: subjId,
+      list: list,
+      idx: 0,
+      correct: 0,
+      wrong: 0,
+      xpGained: 0,
+      combo: 0,
+      maxCombo: 0,
+      selected: [],
+      answered: false,
+    };
+    showScreen('quiz');
+    renderQuizQuestion();
+  }
+
+  function currentQuestion(){
+    var b = bankById(quiz.subjId);
+    return b.questions[quiz.list[quiz.idx]];
+  }
+
+  function renderQuizQuestion(){
+    var q = currentQuestion();
+    var total = quiz.list.length;
+    var progress = (quiz.idx) / total * 100;
+    $('quiz-fill').style.width = progress + '%';
+    $('quiz-count').textContent = (quiz.idx+1)+'/'+total;
+    updateComboBadge();
+
+    quiz.selected = [];
+    quiz.answered = false;
+
+    var tag = '<span class="q-type-tag tag-'+(q.type==='multi'?'multi':(q.type==='judge'?'judge':'single'))+'">'+typeName(q.type)+(q.type==='multi'?'（可多选）':'')+'</span>';
+    var optsHtml = '';
+    q.options.forEach(function(o, i){
+      var key = q.type==='judge' ? (i===0?'✓':'✗') : String.fromCharCode(65+i);
+      optsHtml += '<div class="opt" id="opt-'+i+'" onclick="onOptionTap('+i+')"><div class="key">'+key+'</div><div class="txt">'+esc(o)+'</div></div>';
+    });
+
+    $('quiz-body').innerHTML =
+      '<div class="q-type-tag-wrap">'+tag+'</div>'+
+      '<div class="q-stem">'+esc(q.stem)+'</div>'+
+      '<div class="q-options">'+optsHtml+'</div>'+
+      '<div class="q-explain" id="q-explain"></div>';
+
+    $('btn-submit').textContent = '提交答案';
+    $('btn-submit').disabled = true;
+    $('btn-submit').className = 'btn btn-primary';
+    $('btn-submit').onclick = function(){ submitAnswer(); };
+  }
+
+  function updateComboBadge(){
+    var el = $('quiz-combo');
+    if(quiz.combo>=2){
+      el.textContent = '🔥 '+quiz.combo+'连击';
+      el.classList.add('on');
+      void el.offsetWidth;
+      el.classList.remove('on');
+      void el.offsetWidth;
+      el.classList.add('on');
+    }else{
+      el.textContent = '';
+      el.classList.remove('on');
+    }
+  }
+
+  function onOptionTap(i){
+    if(quiz.answered) return;
+    var q = currentQuestion();
+    if(q.type==='multi'){
+      var pos = quiz.selected.indexOf(i);
+      if(pos>=0) quiz.selected.splice(pos,1);
+      else quiz.selected.push(i);
+    }else{
+      quiz.selected = [i];
+    }
+    // update visual
+    q.options.forEach(function(o, j){
+      var el = $('opt-'+j);
+      if(el) el.classList.toggle('sel', quiz.selected.indexOf(j)>=0);
+    });
+    $('btn-submit').disabled = quiz.selected.length===0;
+  }
+
+  function submitAnswer(){
+    if(quiz.answered || !quiz.selected.length) return;
+    quiz.answered = true;
+    var q = currentQuestion();
+    var correct = checkAnswer(q, quiz.selected);
+
+    // record
+    var key = recKey(quiz.subjId, quiz.list[quiz.idx]);
+    var userAns = quiz.selected.map(function(i){ return q.type==='judge' ? (i===0?'T':'F') : String.fromCharCode(65+i); }).join('');
+    state.records[key] = {c: correct, a: userAns, t: Date.now()};
+
+    // visual feedback
+    q.options.forEach(function(o, j){
+      var el = $('opt-'+j);
+      if(!el) return;
+      var isSel = quiz.selected.indexOf(j)>=0;
+      var isCorrectOpt = q.type==='judge' ? (j===(q.answer==='T'?0:1)) : (q.answer.indexOf(String.fromCharCode(65+j))>=0);
+      if(isCorrectOpt){ el.classList.add('correct'); }
+      else if(isSel){ el.classList.add('wrong'); }
+      else { el.classList.add('dim'); }
+    });
+
+    if(correct){
+      quiz.correct++;
+      quiz.combo++;
+      quiz.maxCombo = Math.max(quiz.maxCombo, quiz.combo);
+      var bonus = 0, cmsg = '';
+      if(quiz.combo===3){ bonus=3; cmsg='3连击 ×3'; }
+      else if(quiz.combo===5){ bonus=5; cmsg='5连击 ×5'; }
+      else if(quiz.combo===10){ bonus=10; cmsg='10连击 神了!'; }
+      var gain = 10 + bonus;
+      addXP(gain, false);
+      quiz.xpGained += gain;
+      if(cmsg) comboPop(cmsg);
+    }else{
+      quiz.wrong++;
+      quiz.combo = 0;
+      addXP(2, false);
+      quiz.xpGained += 2;
+    }
+    updateComboBadge();
+
+    // explanation
+    var ex = $('q-explain');
+    if(ex){
+      var verdict = correct ? '✅ 回答正确！' : '❌ 回答错误';
+      ex.innerHTML = '<div class="ex-title">'+verdict+'</div><div>'+esc(q.explain||('正确答案：'+q.answer))+'</div>';
+      ex.classList.add('show');
+    }
+
+    var last = quiz.idx === quiz.list.length-1;
+    $('btn-submit').textContent = last ? '查看结果' : '下一题';
+    $('btn-submit').disabled = false;
+    $('btn-submit').className = 'btn btn-primary';
+    $('btn-submit').onclick = function(){ nextQuestion(); };
+    saveState();
+  }
+
+  function checkAnswer(q, selected){
+    if(q.type==='judge'){
+      var correctIdx = q.answer==='T' ? 0 : 1;
+      return selected.length===1 && selected[0]===correctIdx;
+    }
+    var correctLetters = q.answer.split('').sort().join('');
+    var selLetters = selected.map(function(i){ return String.fromCharCode(65+i); }).sort().join('');
+    return correctLetters === selLetters;
+  }
+
+  function nextQuestion(){
+    if(quiz.idx >= quiz.list.length-1){
+      finishQuiz();
+      return;
+    }
+    quiz.idx++;
+    renderQuizQuestion();
+    $('btn-submit').onclick = function(){ submitAnswer(); };
+  }
+
+  function quitQuiz(){
+    if(!quiz) return;
+    if(quiz.answered || quiz.idx>0){
+      if(!confirm('确定退出本次练习吗？进度不会丢失，但本轮的连击会重置。')) return;
+    }
+    quiz = null;
+    goHome();
+  }
+
+  function retryQuiz(){
+    var subjId = quiz ? quiz.subjId : currentSubjectId;
+    var mode = quiz ? 'seq' : 'seq';
+    // re-run the same question list
+    if(quiz && quiz.list) { startQuizAt(subjId, quiz.list.slice()); return; }
+    startQuiz(subjId, mode);
+  }
+
+  function finishQuiz(){
+    var total = quiz.list.length;
+    var acc = total>0 ? Math.round(quiz.correct/total*100) : 0;
+    var emoji = acc===100 ? '🏆' : (acc>=80 ? '🎉' : (acc>=60 ? '💪' : '📚'));
+    $('result-emoji').textContent = emoji;
+    $('result-title').textContent = acc===100 ? '完美通关！' : '完成练习！';
+    $('result-acc').textContent = acc+'%';
+    $('result-stats').innerHTML =
+      '<div class="stat"><div class="v" style="color:var(--correct);">'+quiz.correct+'</div><div class="l">答对</div></div>'+
+      '<div class="stat"><div class="v" style="color:var(--wrong);">'+quiz.wrong+'</div><div class="l">答错</div></div>'+
+      '<div class="stat"><div class="v" style="color:var(--gold);">'+quiz.maxCombo+'</div><div class="l">最高连击</div></div>';
+
+    var t = titleOf(state.xp);
+    var lv = levelOf(state.xp);
+    var inLv = state.xp % XP_PER_LEVEL;
+    $('result-lv').textContent = 'Lv.'+lv+' '+t.title;
+    $('result-xp-gain').textContent = '+'+quiz.xpGained+' XP';
+    $('result-lv-range').textContent = inLv+'/'+XP_PER_LEVEL;
+    $('result-lv-next').textContent = inLv>=XP_PER_LEVEL ? '即将升级！' : ('距离升级还差 '+(XP_PER_LEVEL-inLv)+' XP');
+
+    // save max combo
+    if(quiz.maxCombo > state.maxCombo) state.maxCombo = quiz.maxCombo;
+    saveState();
+
+    showScreen('result');
+    // animate level bar after render
+    setTimeout(function(){ $('result-lv-fill').style.width = inLv+'%'; }, 100);
+  }
+
+  // ====================== xp ======================
+  function addXP(n, animate){
+    state.xp += n;
+    if(animate !== false){
+      // optional: floating +xp
+    }
+    if(currentScreen==='home') renderTopbar();
+  }
+
+  // ====================== init ======================
+  function init(){
+    try{
+      if(!Array.isArray(BANKS) || !BANKS.length) throw new Error('题库数据为空');
+      loadState();
+      renderHome();
+      showScreen('home');
+    }catch(e){
+      showError('初始化失败: ' + e.message);
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>
